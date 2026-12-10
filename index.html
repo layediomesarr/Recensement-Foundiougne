@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recensement DMWM Foundiougne</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sober and welcoming, a register kept by volunteers who are not computer people.
+   IDEA: the dahira's membership book and receipt book, under the movement's own emblem.
+   PICTURE: the emblem on a terracotta masthead, then one huge "Recenser" action and the ledger.
+   COLOUR and TYPE: the logo's globe terracotta to deep red, its black, its gold quill; white paper; Manrope.
+   LAYOUT: masthead, tabs, one column of large controls; dialogs for forms and receipts; phone first. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140d0b);--panel:light-dark(#faf3ef,#211714);--ink:light-dark(#1a0f0c,#f3e7e1);--mute:light-dark(#6e5a52,#b9a39a);--line:light-dark(#eadcd5,#3a2a25);--r:#9b2f17;--r2:light-dark(#fbe6dc,#3b1d14);--gold:light-dark(#8a5a17,#e0ad5c);--ok:light-dark(#e6f2e6,#183020);--okInk:light-dark(#21602d,#9fe0ac);--warn:light-dark(#fff1e0,#3a2812);--warnInk:light-dark(#8a4b00,#ffc979);--red:light-dark(#b42318,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.mast{background:linear-gradient(160deg,#c9582f 0%,#9b2f17 55%,#6e1a10 100%);color:#fff;padding:18px max(4vw,16px) 0}
+.top{display:flex;gap:16px;align-items:center}
+.badge{flex:none;width:76px;height:76px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.badge img{width:64px;height:64px}
+.mast h1{margin:0;font-size:clamp(22px,3.2vw,34px);line-height:1.08;font-weight:800;text-wrap:balance}
+.mast .sub{opacity:.9;margin:4px 0 0;font-size:15px}
+.who{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;margin:12px 0}
+.chip{background:rgba(0,0,0,.22);padding:4px 12px;border-radius:99px;white-space:nowrap}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{background:none;border:0;color:#fff;opacity:.8;padding:12px 16px;min-height:48px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:700;white-space:nowrap;font-size:16px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs .n{background:#1a0f0c;color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:6px}
+main{padding:22px max(4vw,16px) 60px;max-width:1240px;margin:0 auto}
+.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:22px}
+.big{min-height:64px;padding:14px 26px;font-size:19px;border-radius:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar input,.bar select{min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;font-size:16px}
+.bar input{flex:1 1 220px}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;white-space:nowrap}
+.btn.p{background:var(--r);border-color:var(--r);color:#fff}
+.btn.d{color:var(--red)}
+.btn:disabled{opacity:.6}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tabs button:focus-visible,tr[tabindex]:focus-visible,.seg input:focus-visible+span,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:12px}
+.kpi{background:var(--panel);border-radius:14px;padding:16px}
+.kpi b{display:block;font-size:clamp(21px,2.5vw,28px);line-height:1.15;white-space:nowrap}
+.kpi span{color:var(--mute);font-size:14px}
+h2{font-size:20px;margin:28px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr[tabindex]{cursor:pointer}tr[tabindex]:hover{background:var(--panel)}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden;min-width:60px}.prog i{display:block;height:100%;background:var(--r)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:var(--ok);color:var(--okInk);white-space:nowrap}
+.tag.o{background:var(--warn);color:var(--warnInk)}.tag.n{background:var(--panel);color:var(--mute)}
+.mute{color:var(--mute);font-size:14px}
+.empty{padding:36px 16px;text-align:center;color:var(--mute);background:var(--panel);border-radius:14px}
+.note{background:var(--warn);color:var(--warnInk);padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:15px}
+.card{background:var(--panel);border-radius:18px;padding:22px;max-width:560px}
+dialog{border:0;border-radius:20px;padding:0;width:min(680px,96vw);max-height:94vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(30,8,4,.55)}
+.dh{position:sticky;top:0;background:var(--bg);padding:16px 20px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;z-index:1}
+.dh h3{margin:0;font-size:20px}
+.db{padding:18px 20px 22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.grid .w{grid-column:1/-1}
+label,.lab{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
+.f input,.f select,.f textarea{width:100%;min-height:52px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:17px}
+.f textarea{min-height:80px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1 1 120px;margin:0;font-weight:700;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;text-align:center}
+.seg input:checked+span{border-color:var(--r);background:var(--r2)}
+details.more{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+details.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--r)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:20px}
+.acts .btn{flex:0 1 auto}
+.done{text-align:center;padding:10px 0}
+.done .ck{width:64px;height:64px;border-radius:50%;background:var(--ok);color:var(--okInk);display:grid;place-items:center;margin:0 auto 10px;font-size:34px;font-weight:800}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin:0}
+.facts dt{color:var(--mute);font-size:13px}.facts dd{margin:0 0 6px}
+.cot{display:grid;gap:10px;margin:8px 0 6px}
+.cot>div{background:var(--panel);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.cot b{font-size:17px}.cot .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pick{max-height:50vh;overflow:auto;margin-top:10px}
+.pick button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 6px;min-height:52px;cursor:pointer}
+.pick button:hover{background:var(--panel)}
+#rimg{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+.chip.b{border:0;color:#fff;cursor:pointer;font:inherit;font-size:14px;min-height:32px}.chip.b:hover{background:rgba(0,0,0,.38)}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){.badge{width:58px;height:58px}.badge img{width:48px;height:48px}.grid,.facts{grid-template-columns:1fr}.big{width:100%}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="mast">
+  <div class="top"><div class="badge"><img src="logo.png" alt="Logo du DMWM"></div>
+  <div><h1>Recensement DMWM · Foundiougne</h1><p class="sub">Dahiratoul Moustarchidine wal Moustarchidaty</p></div></div>
+  <div class="who" id="who"><span class="chip">Connexion…</span></div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+<main id="main"><div class="empty">Chargement du registre…</div></main>
+
+<dialog id="dMem"><form class="f" id="fMem">
+  <div class="dh"><h3 id="memTitle">Recenser un membre</h3><button type="button" class="btn" data-close>Fermer</button></div>
+  <div class="db" id="memBody"><div class="grid">
+    <div><label for="m_prenom">Prénom(s)</label><input id="m_prenom" required autocomplete="off" autocapitalize="words"></div>
+    <div><label for="m_nom">Nom</label><input id="m_nom" required autocomplete="off" autocapitalize="characters"></div>
+    <div class="w"><span class="lab">Sexe</span><div class="seg"><label><input type="radio" name="sexe" value="Masculin" required><span>Homme</span></label><label><input type="radio" name="sexe" value="Féminin"><span>Femme</span></label></div></div>
+    <div><label for="m_tel">Téléphone</label><input id="m_tel" type="tel" inputmode="tel" placeholder="77 000 00 00"></div>
+    <div><label for="m_quartier">Quartier / Village</label><input id="m_quartier"></div>
+    <div><label for="m_fonction">Fonction au sein de la section</label><select id="m_fonction" required></select></div>
+    <div><label for="m_prof">Profession</label><input id="m_prof" required list="profs"></div>
+    <div class="w"><label for="m_instr">Niveau d'instruction</label><select id="m_instr" required></select></div>
+    <div class="w" id="secRow"><label for="m_section">Section</label><select id="m_section" required></select></div>
+  </div>
+  <datalist id="profs"><option>Commerçant(e)</option><option>Agriculteur / Agricultrice</option><option>Pêcheur</option><option>Élève</option><option>Étudiant(e)</option><option>Enseignant(e)</option><option>Ménagère</option><option>Artisan</option><option>Chauffeur</option><option>Fonctionnaire</option><option>Sans emploi</option></datalist>
+  <details class="more" id="moreBox"><summary>Plus d'informations (facultatif)</summary><div class="grid" style="margin-top:10px">
+    <div><label for="m_naissance">Date de naissance</label><input id="m_naissance" type="date"></div>
+    <div><label for="m_lieu">Lieu de naissance</label><input id="m_lieu"></div>
+    <div><label for="m_adhesion">Date d'adhésion</label><input id="m_adhesion" type="date"></div>
+    <div><label for="m_commune">Commune / Ville</label><input id="m_commune"></div>
+    <div><label for="m_numero">N° de carte (si existant)</label><input id="m_numero" placeholder="Sinon attribué automatiquement"></div>
+    <div class="w"><label for="m_obs">Observations</label><textarea id="m_obs"></textarea></div>
+  </div></details>
+  <div class="acts"><button type="button" class="btn" data-close>Annuler</button><button class="btn p big" id="memSave">Enregistrer</button></div></div>
+  <div class="db done" id="memDone" hidden><div class="ck">✓</div><p style="font-size:19px;margin:0 0 4px"><b id="doneName"></b> est enregistré(e).</p><p class="mute" id="doneNum"></p>
+  <div class="acts" style="justify-content:center"><button type="button" class="btn" data-close>Terminer</button><button type="button" class="btn p big" data-act="again">Recenser un autre membre</button></div></div>
+</form></dialog>
+
+<dialog id="dView"><div class="dh"><h3 id="vTitle"></h3><button type="button" class="btn" data-close>Fermer</button></div><div class="db" id="vBody"></div></dialog>
+
+<dialog id="dPick"><div class="dh"><h3>Pour quel membre ?</h3><button type="button" class="btn" data-close>Fermer</button></div>
+  <div class="db f"><input id="pickQ" type="search" placeholder="Tapez un nom ou un téléphone" aria-label="Rechercher un membre"><div class="pick" id="pickList"></div></div></dialog>
+
+<dialog id="dPay"><form class="f" id="fPay">
+  <div class="dh"><h3>Enregistrer un versement</h3><button type="button" class="btn" data-close>Fermer</button></div>
+  <div class="db"><p id="payWho" style="margin-top:0;font-weight:700"></p><div class="grid">
+    <div class="w"><span class="lab">Type de versement</span><div class="seg" id="payTypes"></div></div>
+    <div class="w" id="precRow" hidden><label for="p_prec">Préciser (pour quoi ?)</label><input id="p_prec"></div>
+    <div><label for="p_montant">Montant versé (FCFA)</label><input id="p_montant" type="number" min="1" step="1" required inputmode="numeric"></div>
+    <div><label for="p_mode">Mode de paiement</label><select id="p_mode"></select></div>
+    <div class="w"><label for="p_note">Observation (facultatif)</label><input id="p_note"></div>
+  </div><p class="mute" id="payHint"></p><p class="mute" id="payWhen"></p>
+  <div class="acts"><button type="button" class="btn" data-close>Annuler</button><button class="btn p big" id="paySave">Enregistrer et faire le reçu</button></div></div>
+</form></dialog>
+
+<dialog id="dNum"><form class="f" id="fNum"><div class="dh"><h3 id="numTitle"></h3><button type="button" class="btn" data-close>Fermer</button></div>
+  <div class="db"><label for="numIn" id="numLab"></label><input id="numIn" type="number" min="0" step="1" inputmode="numeric" required><p class="mute" id="numHint"></p>
+  <div class="acts"><button type="button" class="btn" data-close>Annuler</button><button class="btn p">Enregistrer</button></div></div></form></dialog>
+
+<dialog id="dRec"><div class="dh"><h3>Reçu de versement</h3><button type="button" class="btn" data-close>Fermer</button></div>
+  <div class="db"><img id="rimg" alt="Reçu de versement"><div class="acts"><button class="btn" id="rCopy">Copier le texte</button><button class="btn p" id="rDl">Télécharger le reçu</button></div></div></dialog>
+
+<dialog id="dPoste"><form class="f" id="fPoste"><div class="dh"><h3 id="posteTitle"></h3><button type="button" class="btn" data-close>Fermer</button></div>
+  <div class="db"><p id="posteWho" style="margin-top:0;font-weight:700"></p><label for="posteSel">Poste</label><select id="posteSel" required></select>
+  <div class="acts"><button type="button" class="btn" data-close>Annuler</button><button class="btn p">Enregistrer</button></div></div></form></dialog>
+
+<dialog id="dAsk"><div class="db"><p id="askTxt" style="font-size:17px;margin-top:6px"></p><div class="acts"><button class="btn" data-close>Annuler</button><button class="btn p" id="askOk">Confirmer</button></div></div></dialog>
+
+<div id="toast" role="status"></div>
+
+<script type="module">
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import {SUPABASE_URL,SUPABASE_ANON_KEY} from "./config.js";
+{
+const SECTIONS=[["MBA","Mbam"],["FDG","Foundiougne"],["KBK","Keur Bakary"],["PAS","Passy"],["SOK","Sokone"],["THI","Thiaré"],["SOU","Soum"],["FEL","Félir"]];
+const SEC_NAMES=SECTIONS.map(s=>s[1]);
+const CODE=Object.fromEntries(SECTIONS.map(([c,n])=>[n,c]));
+const FONCTIONS=["Membre","Président(e) (PF)","Président(e) adjoint(e) (PF)","Secrétaire (CA)","Secrétaire adjoint(e) (CA)","Trésorier(ère) (CTC)","Trésorier(ère) adjoint(e) (CTC)","Moniteur (CIPS)","Moniteur adjoint (CIPS)","Logistique (CL)","Logistique adjoint (CL)"];
+const NIVEAUX=["","Aucun","Coranique / Arabe","Primaire","Secondaire","Supérieur","Formation professionnelle"];
+const MODES=["Espèces","Wave","Orange Money","Free Money","Virement / chèque"];
+const QA="Quota annuel",MJ="Engagement MJ",AUTRE="Autre";
+const NOW_Y=new Date().getFullYear();
+const S={db:null,user:null,dl:null,me:null,myName:"",owner:false,mode:"loading",agent:null,demande:null,agents:new Map(),demandes:new Map(),members:new Map(),pays:new Map(),reg:{},names:{},subs:new Map(),tab:"bord",q:"",fsec:"",fstat:"",year:String(NOW_Y),lim:200,edit:null,payFor:null,receipt:null,readonly:false,loadErr:"",numFn:null,profils:new Map(),myProfil:null,pickFor:"pay",bsec:"",posteFor:null,agentOpen:null,viewKey:null,prof:null,email:"",auth:"in",authMsg:"",recovery:false,editReq:false,anciens:new Map(),asub:"agents",ch:null,pending:false};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=new Intl.NumberFormat("fr-FR");
+const money=n=>nf.format(Math.round(+n||0))+" FCFA";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const dmy=s=>{if(!s)return"";const[y,m,d]=String(s).slice(0,10).split("-");return d&&m&&y?d+"/"+m+"/"+y:String(s)};
+const when=iso=>{if(!iso)return"";const d=new Date(iso);return isNaN(d)?"":d.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})};
+const rand=n=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=new Uint32Array(n);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("")};
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),4200)};
+const fullName=m=>((m.prenom||"")+" "+(m.nom||"")).trim();
+const nameOf=uid=>uid===S.me?"Vous":((S.agents.get(uid)||{}).nomComplet||S.names[uid]||(S.profils.get(uid)||{}).nomComplet||(S.demandes.get(uid)||{}).nomComplet||"Agent "+String(uid).slice(-4));
+const opts=(arr,sel)=>arr.map(v=>`<option value="${esc(v)}"${String(v)===String(sel)?" selected":""}>${esc(v||"—")}</option>`).join("");
+const years=()=>{const a=[];for(let y=NOW_Y+1;y>=2024;y--)a.push(String(y));return a};
+const ptype=p=>p.type||QA;
+const pyear=p=>String(p.annee||String(p.date||"").slice(0,4)||NOW_Y);
+const postes=()=>Array.isArray(S.reg.postes)&&S.reg.postes.length?["Membre",...S.reg.postes.filter(x=>x&&x!=="Membre")]:[...FONCTIONS];
+const rang=p=>{const l=postes(),i=l.indexOf(p);return i<0?99:i===0?l.length:i};
+const extraTypes=()=>Array.isArray(S.reg.types)?S.reg.types.filter(Boolean):[];
+const quotaDefault=y=>+((S.reg.quotas||{})[y])||0;
+const quotaOf=(m,y)=>{const q=(m.quotas||{})[y];return q!=null&&q!==""?+q:quotaDefault(y)};
+const mjOf=(m,y)=>+((m.mj||{})[y])||0;
+
+function enLettres(n){n=Math.round(Math.abs(+n||0));if(!n)return"zéro";
+  const u=["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"],d=["","dix","vingt","trente","quarante","cinquante","soixante"];
+  const b100=x=>{if(x<20)return u[x];let t=Math.floor(x/10),r=x%10;if(t===7||t===9){t-=1;r+=10}if(t===8)return r?"quatre-vingt-"+u[r]:"quatre-vingts";if(!r)return d[t];return(r===1||r===11)?d[t]+" et "+u[r]:d[t]+"-"+u[r]};
+  const b1000=x=>{const c=Math.floor(x/100),r=x%100;let s=c?(c===1?"cent":u[c]+" cent"+(r?"":"s")):"";if(r)s+=(s?" ":"")+b100(r);return s};
+  const mi=Math.floor(n/1e9),mo=Math.floor(n/1e6)%1000,k=Math.floor(n/1000)%1000,r=n%1000,o=[];
+  if(mi)o.push(b1000(mi)+" milliard"+(mi>1?"s":""));if(mo)o.push(b1000(mo)+" million"+(mo>1?"s":""));
+  if(k)o.push(k===1?"mille":b1000(k).replace(/cents$/,"cent").replace(/vingts$/,"vingt")+" mille");if(r)o.push(b1000(r));return o.join(" ")}
+
+/* ---------- data ---------- */
+// sums per member key: {qa:{year:sum}, mj:{year:sum}, au:{year:sum}}
+function index(){
+  const ix=new Map();
+  for(const p of S.pays.values()){const k=p._uid+"|"+p.membre;let e=ix.get(k);if(!e)ix.set(k,e={qa:{},mj:{},au:{}});
+    const t=ptype(p),y=pyear(p),b=t===QA?e.qa:t===MJ?e.mj:e.au;b[y]=(b[y]||0)+(+p.montant||0)}
+  return ix;
+}
+const sumY=(ix,k,kind,y)=>((ix.get(k)||{})[kind]||{})[y]||0;
+function visibleMembers(){let a=[...S.members.values()];if(S.mode==="agent")a=a.filter(m=>m._uid===S.me);return a}
+function visiblePays(){let a=[...S.pays.values()];if(S.mode==="agent")a=a.filter(p=>p._uid===S.me);return a}
+/* ---------- Supabase ---------- */
+const CONFIG_OK=/^https:\/\//.test(SUPABASE_URL)&&!/COLLEZ_ICI/.test(SUPABASE_URL+SUPABASE_ANON_KEY);
+const sb=CONFIG_OK?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+S.db=sb;
+S.dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}};
+const dnull=v=>v?v:null;
+function memFromRow(r){return{_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function memToRow(d){return{prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null}}
+function payFromRow(r,owner){return{_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
+function agentFromProf(p){return{section:p.section||"",actif:p.statut==="actif",statut:p.statut,nomComplet:p.nom_complet||"",telephone:p.telephone||"",depuis:p.approuve_le,note:p.note||"",email:p.email||""}}
+async function fetchAll(table){
+  const out=[];
+  for(let i=0;;i+=1000){const{data,error}=await sb.from(table).select("*").order("cree_le",{ascending:true}).order("id",{ascending:true}).range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break}
+  return out;
+}
+let loading=null,again=false;
+function loadAll(){
+  if(!S.me)return Promise.resolve();
+  if(loading){again=true;return loading}
+  loading=(async()=>{
+    const me=S.me;
+    try{
+      const{data:prof,error:pe}=await sb.from("profiles").select("*").eq("id",me).maybeSingle();
+      if(pe)throw pe;
+      if(me!==S.me)return;
+      S.prof=prof;S.myName=(prof&&prof.nom_complet)||"";
+      const isAdmin=!!prof&&prof.role==="admin"&&prof.statut==="actif",isAgent=!!prof&&prof.role==="agent"&&prof.statut==="actif"&&!!prof.section;
+      const mode=isAdmin?"admin":isAgent?"agent":"attente";
+      if(mode!==S.mode){S.mode=mode;S.tab=isAdmin?"bord":"membres"}
+      S.agent=prof?agentFromProf(prof):null;S.myProfil={nomComplet:S.myName,telephone:(prof&&prof.telephone)||""};
+      const rg=await sb.from("reglages").select("*").eq("id",1).maybeSingle();S.reg=rg.data||{};
+      if(isAdmin){
+        const ps=await fetchAll("profiles");
+        S.agents=new Map();S.demandes=new Map();S.anciens=new Map();
+        for(const p of ps){S.names[p.id]=p.nom_complet||p.email||"";if(p.role==="admin")continue;
+          if(p.statut==="attente")S.demandes.set(p.id,{nomComplet:p.nom_complet,section:p.section_demandee||"",telephone:p.telephone,creeLe:p.cree_le,email:p.email});
+          else if(p.statut==="actif"||p.statut==="suspendu")S.agents.set(p.id,agentFromProf(p));
+          else S.anciens.set(p.id,agentFromProf(p))}
+      }
+      if(isAdmin||isAgent){
+        const[mr,pr]=await Promise.all([fetchAll("membres"),fetchAll("paiements")]);
+        if(me!==S.me)return;
+        const owner=new Map(mr.map(r=>[r.id,r.cree_par]));
+        S.members=new Map(mr.map(r=>{const m=memFromRow(r);return[m._uid+"|"+m._id,m]}));
+        S.pays=new Map(pr.map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
+        if(!isAdmin)fetchNames([...new Set([...pr.map(r=>r.enregistre_par),...mr.map(r=>r.modifie_par)])]);
+      }else{S.members=new Map();S.pays=new Map()}
+      S.loadErr="";
+    }catch(e){S.loadErr="Les données n'ont pas pu être chargées ("+((e&&(e.message||e.code))||"erreur")+"). Vérifiez la connexion internet.";}
+    finally{loading=null}
+    softRender();refreshOpen();
+    if(again){again=false;loadAll()}
+  })();
+  return loading;
+}
+function refreshOpen(){
+  const dv=$("dView"),ae=document.activeElement;if(!dv.open)return;
+  if(dv.contains(ae)&&ae.matches("input,select,textarea"))return;
+  const st=dv.scrollTop;
+  if(S.agentOpen)openAgent(S.agentOpen);else if(S.viewKey){if(S.members.has(S.viewKey))openView(S.viewKey);else{S.viewKey=null;dv.close()}}
+  dv.scrollTop=st;
+}
+async function fetchNames(ids){
+  ids=ids.filter(i=>i&&i!==S.me&&!(i in S.names));if(!ids.length)return;
+  ids.forEach(i=>S.names[i]="");
+  try{const{data}=await sb.rpc("noms",{ids});(data||[]).forEach(r=>S.names[r.id]=r.nom||"");softRender()}catch(_){}
+}
+let rl=null;const reload=()=>{clearTimeout(rl);rl=setTimeout(()=>loadAll(),250)};
+async function write(fn,okMsg){
+  try{
+    const r=await fn();if(r&&r.error)throw r.error;
+    if(r&&Array.isArray(r.data)&&!r.data.length)throw{code:"42501"};
+    if(okMsg)toast(okMsg);reload();return(r&&r.data)||true;
+  }catch(e){
+    const c=e&&e.code,msg=String((e&&e.message)||"");
+    toast(c==="42501"||/row-level security|permission denied/i.test(msg)?"Enregistrement refusé : votre compte n'a pas le droit de faire cette action.":/jwt|expired/i.test(msg)?"Votre session a expiré : reconnectez-vous.":c==="23505"?"Doublon détecté, réessayez.":c==="23514"||c==="23502"?"Une information obligatoire manque ou n'est pas valable.":"Échec de l'enregistrement, vérifiez la connexion et réessayez.");
+    return false;
+  }
+}
+
+/* ---------- connexion ---------- */
+function setUser(session){
+  const u=session&&session.user,uid=u?u.id:null;
+  S.email=u?u.email||"":"";
+  if(uid===S.me){if(!uid&&S.mode==="loading"){S.mode="login";render()}return}
+  S.me=uid;S.names={};S.members=new Map();S.pays=new Map();S.agents=new Map();S.demandes=new Map();S.anciens=new Map();S.prof=null;S.agent=null;S.agentOpen=null;S.viewKey=null;S.editReq=false;S.loadErr="";
+  document.querySelectorAll("dialog[open]").forEach(d=>d.close());
+  if(S.ch){sb.removeChannel(S.ch);S.ch=null}
+  S.auth="in";
+  if(!uid){S.mode="login";render();return}
+  S.mode="loading";render();
+  S.ch=sb.channel("dmwm-"+uid);
+  for(const t of["profiles","membres","paiements","reglages"])S.ch.on("postgres_changes",{event:"*",schema:"public",table:t},reload);
+  S.ch.subscribe();
+  loadAll();
+}
+async function start(){
+  if(!CONFIG_OK){S.mode="config";render();return}
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==="PASSWORD_RECOVERY"){S.recovery=true;render()}
+    setTimeout(()=>setUser(session),0);
+  });
+  const{data}=await sb.auth.getSession();setUser(data.session);
+  setInterval(()=>{if(S.me&&document.visibilityState==="visible")reload()},60000);
+  document.addEventListener("visibilitychange",()=>{if(S.me&&document.visibilityState==="visible")reload()});
+}
+
+/* ---------- render ---------- */
+function header(){
+  const st=S.prof&&S.prof.statut;
+  const role=S.mode==="admin"?"Responsable — accès complet":S.mode==="agent"?"Agent recenseur · section "+S.agent.section:S.mode==="attente"?({attente:"En attente d'autorisation",suspendu:"Accès suspendu",refuse:"Demande refusée",retire:"Accès retiré"}[st]||"Sans accès"):"";
+  $("who").innerHTML=(role?`<span class="chip">${esc(role)}</span>`:"")+(S.me&&S.email?`<span class="chip">${esc(S.email)}</span>`:"")+(S.me?`<button type="button" class="chip b" data-act="logout">Se déconnecter</button>`:"");
+  let tabs=[];
+  if(S.mode==="admin")tabs=[["bord","Tableau de bord"],["membres","Membres"],["cotis","Cotisations"],["bureaux","Bureaux"],["admin","Administration",S.demandes.size]];
+  if(S.mode==="agent")tabs=[["membres","Recensement"],["cotis","Cotisations"],["bureaux","Bureau"],["compte","Mon compte"]];
+  $("tabs").innerHTML=tabs.map(([k,l,n])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${esc(l)}${n?`<span class="n">${n}</span>`:""}</button>`).join("");
+}
+// Ne pas effacer un formulaire en cours de saisie quand des données arrivent : on redessine après.
+function softRender(){const ae=document.activeElement;if(ae&&$("main").contains(ae)&&ae.closest("form")&&ae.matches("input,textarea,select")){S.pending=true;header();return}render()}
+document.addEventListener("focusout",()=>setTimeout(()=>{const ae=document.activeElement;if(S.pending&&!(ae&&$("main").contains(ae)&&ae.closest("form")))render()},0));
+function render(){
+  S.pending=false;header();const M=$("main");let h="";
+  if(S.loadErr)h+=`<div class="note">${esc(S.loadErr)}</div>`;
+  if(S.mode==="config"){M.innerHTML=configView();return}
+  if(S.recovery){M.innerHTML=recoveryView();return}
+  if(S.mode==="login"){M.innerHTML=h+loginView();return}
+  if(S.mode==="loading"){M.innerHTML=h+`<div class="empty">Chargement du registre…</div>`;return}
+  if(S.mode==="attente"){M.innerHTML=h+waitView();return}
+  const v={bord:boardView,membres:membersView,cotis:cotisView,bureaux:bureauView,compte:compteView,admin:adminView}[S.tab]||membersView;
+  M.innerHTML=h+v();
+}
+function configView(){return`<div class="card"><h2 style="margin-top:0">Configuration à terminer</h2><p>L'application n'est pas encore reliée à votre base Supabase. Ouvrez le fichier <b>config.js</b>, collez-y l'adresse du projet (Project URL) et la clé publique (anon ou publishable) de votre projet Supabase, puis redéployez.</p></div>`}
+function loginView(){
+  const v=S.auth||"in",msg=S.authMsg?`<p class="note">${esc(S.authMsg)}</p>`:"";
+  const tabs=`<div class="seg" style="margin-bottom:18px">${[["in","Se connecter"],["up","Créer mon compte"]].map(([k,l])=>`<button type="button" class="btn" data-auth="${k}" aria-pressed="${v===k}" style="flex:1 1 140px;${v===k?"background:var(--r);border-color:var(--r);color:#fff":""}">${l}</button>`).join("")}</div>`;
+  if(v==="forgot")return`<div class="card f"><h2 style="margin-top:0">Mot de passe oublié</h2>${msg}<p>Indiquez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p><form id="fForgot"><label for="fg_mail">E-mail</label><input id="fg_mail" type="email" autocomplete="email" required><div class="acts"><button type="button" class="btn" data-auth="in">Retour</button><button class="btn p">Envoyer le lien</button></div></form><p class="mute">Si aucun e-mail n'arrive, demandez au responsable de réinitialiser votre mot de passe.</p></div>`;
+  if(v==="up")return`<div class="card f">${tabs}${msg}<p style="margin-top:0">Créez votre compte d'agent. Le responsable devra ensuite l'autoriser pour votre section.</p><form id="fSignup"><div class="grid">
+   <div class="w"><label for="su_nom">Prénom et nom</label><input id="su_nom" required autocomplete="name"></div>
+   <div><label for="su_sec">Votre section</label><select id="su_sec" required><option value="">—</option>${SEC_NAMES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></div>
+   <div><label for="su_tel">Téléphone</label><input id="su_tel" type="tel" autocomplete="tel"></div>
+   <div class="w"><label for="su_mail">E-mail</label><input id="su_mail" type="email" required autocomplete="email"></div>
+   <div><label for="su_pw">Mot de passe (8 caractères minimum)</label><input id="su_pw" type="password" minlength="8" required autocomplete="new-password"></div>
+   <div><label for="su_pw2">Confirmer le mot de passe</label><input id="su_pw2" type="password" minlength="8" required autocomplete="new-password"></div></div>
+   <div class="acts"><button class="btn p big">Créer mon compte</button></div></form></div>`;
+  return`<div class="card f">${tabs}${msg}<form id="fLogin"><label for="li_mail">E-mail</label><input id="li_mail" type="email" required autocomplete="email"><div style="height:14px"></div><label for="li_pw">Mot de passe</label><input id="li_pw" type="password" required autocomplete="current-password">
+   <div class="acts"><button type="button" class="btn" data-auth="forgot">Mot de passe oublié ?</button><button class="btn p big">Se connecter</button></div></form>
+   <p class="mute">Registre réservé aux agents autorisés par le responsable du DMWM de Foundiougne.</p></div>`;
+}
+function recoveryView(){return`<div class="card f"><h2 style="margin-top:0">Choisir un nouveau mot de passe</h2><form id="fNewPwd"><label for="rp1">Nouveau mot de passe (8 caractères minimum)</label><input id="rp1" type="password" minlength="8" required autocomplete="new-password"><div style="height:14px"></div><label for="rp2">Confirmer le mot de passe</label><input id="rp2" type="password" minlength="8" required autocomplete="new-password"><div class="acts"><button class="btn p big">Enregistrer le mot de passe</button></div></form></div>`}
+const pwdForm=()=>`<form id="fPwd" class="f"><h2>Changer mon mot de passe</h2><div class="grid"><div><label for="np1">Nouveau mot de passe</label><input id="np1" type="password" minlength="8" required autocomplete="new-password"></div><div><label for="np2">Confirmer</label><input id="np2" type="password" minlength="8" required autocomplete="new-password"></div></div><div class="acts"><button class="btn p">Changer le mot de passe</button></div></form>`;
+
+const yearSel=()=>`<select id="fyear" aria-label="Année">${opts(years(),S.year)}</select>`;
+function waitView(){
+  const p=S.prof,card=(t,x)=>`<div class="card"><h2 style="margin-top:0">${t}</h2><p>${x}</p></div>`;
+  if(!p)return card("Compte sans profil","Votre compte existe mais son profil est introuvable dans la base. Le responsable doit vérifier que le script <b>schema.sql</b> a bien été exécuté dans Supabase.");
+  if(p.statut==="suspendu")return card("Accès suspendu","Le responsable a suspendu votre accès au registre. Contactez-le si c'est une erreur.");
+  if(p.statut==="refuse")return card("Demande refusée","Le responsable n'a pas accepté votre demande d'accès. Contactez-le si c'est une erreur.");
+  if(p.statut==="retire")return card("Accès retiré","Votre accès au registre a été retiré par le responsable.");
+  if(p.statut==="actif")return card("Section à attribuer","Votre compte est autorisé, mais aucune section ne vous est encore attribuée. Le responsable doit choisir votre section.");
+  if(p.section_demandee&&p.nom_complet&&!S.editReq)return`<div class="card"><h2 style="margin-top:0">Demande envoyée</h2><p>Votre demande pour la section <b>${esc(p.section_demandee)}</b> attend la validation du responsable. Cette page s'ouvrira d'elle-même dès qu'elle sera acceptée.</p><button class="btn" data-act="editReq">Modifier ma demande</button></div>`;
+  return`<div class="card f"><h2 style="margin-top:0">Votre demande d'accès</h2><p>Pour recenser les membres, le responsable doit d'abord vous autoriser. Indiquez votre nom et votre section.</p>
+  <form id="fReq"><div class="grid"><div class="w"><label for="r_nom">Votre prénom et nom</label><input id="r_nom" required value="${esc(p.nom_complet)}"></div>
+  <div><label for="r_sec">Votre section</label><select id="r_sec" required>${opts(["",...SEC_NAMES],p.section_demandee||"")}</select></div>
+  <div><label for="r_tel">Votre téléphone</label><input id="r_tel" type="tel" value="${esc(p.telephone)}"></div></div>
+  <div class="acts">${S.editReq?`<button type="button" class="btn" data-act="noEditReq">Annuler</button>`:""}<button class="btn p big">Envoyer la demande</button></div></form></div>`;
+}
+
+function boardView(){
+  const ms=visibleMembers(),ix=index(),y=S.year;
+  let h=0,f=0,qd=0,qv=0,mp=0,mv=0,av=0;const per=Object.fromEntries(SEC_NAMES.map(s=>[s,{n:0,qd:0,qv:0,mv:0,av:0}]));
+  for(const m of ms){const k=m._uid+"|"+m._id,s=per[m.section]||(per[m.section||"Sans section"]={n:0,qd:0,qv:0,mv:0,av:0});
+    if(m.sexe==="Masculin")h++;if(m.sexe==="Féminin")f++;s.n++;
+    const a=quotaOf(m,y),b=sumY(ix,k,"qa",y),c=sumY(ix,k,"mj",y),d=sumY(ix,k,"au",y);qd+=a;qv+=b;mp+=mjOf(m,y);mv+=c;av+=d;s.qd+=a;s.qv+=b;s.mv+=c;s.av+=d}
+  const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
+  let out=`<div class="bar"><span class="mute" style="flex:1">Chiffres des cotisations pour l'année</span>${yearSel()}</div>
+  <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div></div>
+  <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
+  out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota dû</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
+  for(const[k,s]of Object.entries(per)){const q=s.qd?Math.min(100,Math.round(s.qv/s.qd*100)):0;out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${s.n}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
+  out+=`</tbody></table></div>`;
+  if(!quotaDefault(y))out+=`<p class="note" style="margin-top:14px">Aucun quota annuel n'est fixé pour ${esc(y)}. Fixez-le dans « Administration › Paramètres ».</p>`;
+  const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,10);
+  out+=`<h2>Dernières saisies</h2>`+(act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`);
+  return out;
+}
+function membersView(){
+  const ix=index(),q=S.q.trim().toLowerCase(),adm=S.mode==="admin",y=String(NOW_Y),all=visibleMembers();
+  let ms=all;
+  if(S.fsec)ms=ms.filter(m=>m.section===S.fsec);
+  if(q)ms=ms.filter(m=>[m.nom,m.prenom,m.numero,m.telephone,m.quartier].join(" ").toLowerCase().includes(q));
+  ms=[...ms].sort((a,b)=>adm?(a.nom||"").localeCompare(b.nom||"","fr")||(a.prenom||"").localeCompare(b.prenom||"","fr"):(b.creeLe||"").localeCompare(a.creeLe||""));
+  let out=`<div class="hero"><button class="btn p big" data-act="newMem">+ Recenser un membre</button><span class="mute">${adm?`${all.length} membres au total`:`Vous avez recensé <b>${all.length}</b> membre${all.length>1?"s":""} dans la section ${esc(S.agent.section)}.`}</span></div>`;
+  out+=`<div class="bar"><input id="q" type="search" placeholder="Rechercher un nom, un téléphone…" value="${esc(S.q)}" aria-label="Rechercher">
+  ${adm?`<select id="fsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.fsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select><button class="btn" data-act="csvM">Exporter (CSV)</button>`:""}</div>`;
+  if(!ms.length)return out+`<div class="empty">${all.length?"Aucun membre ne correspond à la recherche.":"Aucun membre recensé pour l'instant."}</div>`;
+  out+=`<div class="scroll"><table class="stack"><thead><tr><th>Nom</th><th>Téléphone</th><th>Quartier / Village</th>${adm?"<th>Section</th>":""}<th>Quota ${y}</th>${adm?"<th>Recensé par</th>":""}</tr></thead><tbody>`;
+  out+=ms.slice(0,S.lim).map(m=>{const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y),r=Math.max(0,d-v);
+    const st=!d?`<span class="tag n">Non fixé</span>`:r?`<span class="tag o">Reste ${esc(money(r))}</span>`:`<span class="tag">À jour</span>`;
+    return`<tr tabindex="0" data-open="${esc(k)}"><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span></td><td>${esc(m.telephone)}</td><td>${esc(m.quartier)}</td>${adm?`<td>${esc(m.section)}</td>`:""}<td>${st}</td>${adm?`<td>${esc(nameOf(m.creePar||m._uid))}</td>`:""}</tr>`}).join("");
+  out+=`</tbody></table></div>`+(ms.length>S.lim?`<p><button class="btn" data-act="more">Afficher plus (${ms.length-S.lim} restants)</button></p>`:"");
+  return out;
+}
+function cotisView(){
+  const adm=S.mode==="admin";let ps=visiblePays();
+  if(S.fstat)ps=ps.filter(p=>S.fstat===AUTRE?![QA,MJ].includes(ptype(p)):ptype(p)===S.fstat);
+  ps=ps.filter(p=>pyear(p)===S.year).sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));
+  const tot=ps.reduce((s,p)=>s+(+p.montant||0),0);
+  let out=`<div class="hero"><button class="btn p big" data-act="newPay">+ Enregistrer un versement</button></div>
+  <div class="bar"><select id="fstat" aria-label="Type"><option value="">Tous les types</option>${[QA,MJ,AUTRE].map(t=>`<option value="${esc(t)}"${S.fstat===t?" selected":""}>${esc(t===AUTRE?"Autres":t)}</option>`).join("")}</select>${adm?yearSel():""}<span class="mute" style="flex:1">${ps.length} versement${ps.length>1?"s":""} · ${esc(money(tot))}</span>${adm?`<button class="btn" data-act="csvP">Exporter (CSV)</button>`:""}</div>`;
+  if(!ps.length)return out+`<div class="empty">Aucun versement pour ${esc(S.year)}.</div>`;
+  out+=`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Membre</th><th>Type</th><th class="r">Montant</th>${adm?"<th>Section</th><th>Encaissé par</th>":""}<th></th></tr></thead><tbody>`;
+  out+=ps.slice(0,S.lim).map(p=>{const m=S.members.get(p._uid+"|"+p.membre)||{};return`<tr><td>${esc(dmy(p.date))}<br><span class="mute">${esc(p.recu)}</span></td><td>${esc(fullName(m)||"Membre supprimé")}</td><td>${esc(ptype(p))}${p.precision?`<br><span class="mute">${esc(p.precision)}</span>`:""}</td><td class="r">${esc(money(p.montant))}<br><span class="mute">${esc(p.mode)}</span></td>${adm?`<td>${esc(p.section||m.section)}</td><td>${esc(nameOf(p.enregistrePar||p._uid))}</td>`:""}<td><button class="btn" data-rec="${esc(p._uid+"|"+p._id)}">Reçu</button>${adm?` <button class="btn d" data-delp="${esc(p._uid+"|"+p._id)}">Annuler</button>`:""}</td></tr>`}).join("");
+  return out+`</tbody></table></div>`;
+}
+function agentsView(){
+  let out="";const dem=[...S.demandes.entries()];
+  out+=`<h2 style="margin-top:0">Demandes d'accès</h2>`;
+  out+=dem.length?`<div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th>Téléphone</th><th>Section</th><th>Compte créé le</th><th></th></tr></thead><tbody>${dem.map(([id,d])=>`<tr><td><b>${esc(d.nomComplet||"Sans nom")}</b><br><span class="mute">${esc(d.email)}</span></td><td>${esc(d.telephone)}</td><td><select data-secfor="${esc(id)}" aria-label="Section">${opts(["",...SEC_NAMES],d.section)}</select></td><td>${esc(when(d.creeLe))}</td><td><button class="btn p" data-approve="${esc(id)}">Autoriser</button> <button class="btn d" data-reject="${esc(id)}">Refuser</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Aucune demande en attente.</div>`;
+  out+=`<h2>Agents autorisés</h2>`;const ag=[...S.agents.entries()];
+  if(!ag.length)out+=`<div class="empty">Aucun agent autorisé pour l'instant.</div>`;
+  else{
+    out+=`<div class="scroll"><table class="stack"><thead><tr><th>Agent</th><th>Section</th><th class="r">Membres recensés</th><th class="r">Encaissé</th><th>Statut</th><th></th></tr></thead><tbody>`;
+    out+=ag.map(([id,a])=>{const n=[...S.members.values()].filter(m=>m._uid===id).length,v=[...S.pays.values()].filter(p=>p.enregistrePar===id).reduce((s,p)=>s+(+p.montant||0),0);
+      return`<tr><td><b>${esc(nameOf(id))}</b><br><span class="mute">${esc([a.email,a.telephone].filter(Boolean).join(" · "))}</span></td><td>${esc(a.section)}</td><td class="r">${n}</td><td class="r">${esc(money(v))}</td><td>${a.actif?`<span class="tag">Actif</span>`:`<span class="tag o">Suspendu</span>`}</td><td><button class="btn p" data-agent="${esc(id)}">Gérer</button></td></tr>`}).join("");
+    out+=`</tbody></table></div><p class="mute">Un agent suspendu ou retiré ne peut plus rien voir ni saisir. Ses saisies restent dans le registre.</p>`;
+  }
+  const old=[...S.anciens.entries()];
+  if(old.length)out+=`<h2>Comptes refusés ou retirés</h2><div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th>Statut</th><th></th></tr></thead><tbody>${old.map(([id,a])=>`<tr><td><b>${esc(a.nomComplet||"Sans nom")}</b><br><span class="mute">${esc(a.email)}</span></td><td><span class="tag n">${a.statut==="refuse"?"Refusé":"Retiré"}</span></td><td><button class="btn" data-reactivate="${esc(id)}">Remettre en demande</button></td></tr>`).join("")}</tbody></table></div>`;
+  return out;
+}
+
+function regView(){
+  const y=S.year,types=extraTypes();
+  return`<div class="card f" style="max-width:640px"><h2 style="margin-top:0">Quota annuel</h2><p class="mute">Montant que chaque membre doit verser dans l'année. Il s'applique à tous les membres ; vous pouvez le changer pour un membre précis depuis sa fiche.</p>
+  <form id="fReg"><div class="grid"><div><label for="g_year">Année</label><select id="g_year">${opts(years(),y)}</select></div>
+  <div><label for="g_quota">Quota annuel (FCFA)</label><input id="g_quota" type="number" min="0" step="1" inputmode="numeric" value="${quotaDefault(y)||""}"></div></div>
+  <div class="acts"><button class="btn p">Enregistrer le quota</button></div></form>
+  <h2>Autres types de versement</h2><p class="mute">Les engagements personnels en plus du quota annuel et de l'engagement MJ (par exemple une collecte pour un événement). Un type par ligne. Ils apparaîtront comme choix lors d'un versement, à côté de « Autre ».</p>
+  <form id="fTypes"><label for="g_types">Types</label><textarea id="g_types" rows="5">${esc(types.join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les types</button></div></form>
+  <h2>Postes des bureaux</h2><p class="mute">Liste des fonctions proposées au recensement et dans les bureaux (section, localité, conseil), dans l'ordre d'affichage. Un poste par ligne. « Membre » est toujours proposé en plus.</p>
+  <form id="fPostes"><label for="g_postes">Postes</label><textarea id="g_postes" rows="10">${esc(postes().filter(p=>p!=="Membre").join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les postes</button></div></form></div>`;
+}
+
+/* ---------- administration ---------- */
+function adminView(){
+  const sub=S.asub||"agents",ms=[...S.members.values()],ps=[...S.pays.values()],ag=[...S.agents.values()];
+  const subs=[["agents","Agents",S.demandes.size],["param","Paramètres"],["donnees","Données et exports"],["acces","Accès et sécurité"]];
+  let out=`<div class="kpis"><div class="kpi"><b>${ag.filter(a=>a.actif).length}</b><span>agents actifs${ag.some(a=>!a.actif)?` · ${ag.filter(a=>!a.actif).length} suspendu(s)`:""}</span></div><div class="kpi"><b>${S.demandes.size}</b><span>demande(s) d'accès en attente</span></div><div class="kpi"><b>${ms.length}</b><span>membres dans le registre</span></div><div class="kpi"><b>${ps.length}</b><span>reçus émis</span></div></div>
+  <div class="seg" style="margin:18px 0 22px" role="tablist">${subs.map(([k,l,n])=>`<button class="btn" role="tab" data-asub="${k}" aria-selected="${sub===k}" style="${sub===k?"background:var(--r);border-color:var(--r);color:#fff":""}">${esc(l)}${n?` (${n})`:""}</button>`).join("")}</div>`;
+  if(sub==="agents")return out+agentsView();
+  if(sub==="param")return out+regView();
+  if(sub==="donnees")return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Exporter le registre</h2><p class="mute">Fichiers CSV qui s'ouvrent dans Excel : tous les membres de toutes les sections, ou tous les versements de toutes les années.</p>
+    <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvM">Exporter les membres</button><button class="btn p" data-act="csvP">Exporter les versements</button></div>
+    <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
+    <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
+    <li>Modifier ou supprimer la fiche de n'importe quel membre (ouvrir la fiche).</li>
+    <li>Changer le quota annuel d'un membre et noter son engagement MJ (fiche du membre).</li>
+    <li>Annuler un versement enregistré par erreur (onglet Cotisations, bouton « Annuler »).</li>
+    <li>Composer les bureaux de la localité et du conseil (onglet Bureaux).</li></ul></div>`;
+  return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Donner l'accès à un nouvel agent</h2><ol style="padding-left:20px;margin:0">
+    <li>Envoyez-lui l'adresse de l'application : <b>${esc(location.origin)}</b></li>
+    <li>La personne clique sur <b>Créer mon compte</b>, choisit sa section et son mot de passe.</li>
+    <li>Ici, dans <b>Agents</b> : vérifiez la section et cliquez sur <b>Autoriser</b>.</li></ol>
+    <h2>Retirer un agent</h2><p>Dans <b>Agents › Gérer</b> : <b>Suspendre</b> (temporaire) ou <b>Retirer l'agent</b>. Il ne voit plus rien dès que vous confirmez. Ses saisies restent dans le registre.</p>
+    <h2>Mot de passe oublié par un agent</h2><p>Dans <b>Agents › Gérer</b>, bouton <b>Envoyer un lien de mot de passe</b> (il faut que l'envoi d'e-mails soit configuré dans Supabase). Sinon, suivez la procédure du guide d'installation.</p>
+    <h2>Ce que la base garantit</h2><ul style="padding-left:20px;margin:0"><li>Les règles de sécurité sont appliquées par la base Supabase elle-même, pas seulement par l'application.</li><li>Vous seul voyez toutes les sections et tous les agents.</li><li>Un agent ne voit et ne modifie que ses propres saisies, et ne peut ni s'autoriser lui-même ni changer de section.</li><li>L'auteur, la date, l'heure et le numéro de reçu sont fixés par le serveur : ils ne peuvent pas être falsifiés.</li><li>Un compte créé par un inconnu reste « en attente » et ne voit rien tant que vous ne l'avez pas autorisé.</li></ul></div>
+    <div class="card" style="max-width:720px;margin-top:16px">${pwdForm()}</div>`;
+}
+
+
+/* ---------- bureaux ---------- */
+const BLV={loc:["posteLocalite","Bureau de la localité","poste_localite"],con:["posteConseil","Bureau du conseil","poste_conseil"]};
+const bTable=(list,field,kind)=>list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Poste</th><th>Nom</th><th>Section</th><th>Téléphone</th>${kind?"<th></th>":""}</tr></thead><tbody>${list.map(m=>{const k=m._uid+"|"+m._id;return`<tr><td><b>${esc(m[field])}</b></td><td><a href="#" data-openm="${esc(k)}">${esc(fullName(m))}</a></td><td>${esc(m.section)}</td><td>${esc(m.telephone)}</td>${kind?`<td><button class="btn d" data-rmb="${esc(kind+"|"+k)}">Retirer</button></td>`:""}</tr>`}).join("")}</tbody></table></div>`:"";
+function bureauView(){
+  const adm=S.mode==="admin",ms=visibleMembers();let out="";
+  const secs=adm?(S.bsec?[S.bsec]:SEC_NAMES):[S.agent.section];
+  out+=`<div class="bar"><h2 style="margin:0;flex:1">Bureau de section</h2>${adm?`<select id="bsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.bsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}</div>
+  <p class="mute">Le bureau de section se remplit tout seul : c'est la « fonction au sein de la section » choisie lors du recensement.</p>`;
+  for(const sec of secs){const list=ms.filter(m=>m.section===sec&&m.fonction&&m.fonction!=="Membre").sort((a,b)=>rang(a.fonction)-rang(b.fonction));
+    out+=`<h3 style="margin:18px 0 8px">${esc(sec)}</h3>`+(bTable(list,"fonction","")||`<p class="mute">Aucun responsable enregistré pour cette section.</p>`)}
+  if(!adm)return out+`<p class="note" style="margin-top:22px">Les bureaux de la localité et du conseil sont gérés par le responsable.</p>`;
+  for(const[kind,[field,title]]of Object.entries(BLV)){const list=ms.filter(m=>m[field]).sort((a,b)=>rang(a[field])-rang(b[field]));
+    out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">${esc(title)}</h2><button class="btn p" data-addb="${kind}">+ Ajouter un membre</button></div>`+(bTable(list,field,kind)||`<div class="empty">Personne pour l'instant. Ajoutez un membre déjà recensé.</div>`)}
+  return out;
+}
+function openPoste(kind,key){
+  const m=S.members.get(key);if(!m)return;const[field,title]=BLV[kind];S.posteFor={kind,key};
+  $("posteTitle").textContent=title;$("posteWho").textContent=fullName(m)+" · section "+m.section;
+  $("posteSel").innerHTML=opts(["",...postes().filter(p=>p!=="Membre")],m[field]||"");$("dPoste").showModal();
+}
+
+/* ---------- compte agent ---------- */
+function agentStats(uid){
+  const ms=[...S.members.values()].filter(m=>m._uid===uid),ps=[...S.pays.values()].filter(p=>p.enregistrePar===uid),td=today(),y=String(NOW_Y);
+  const byT={},byM={};let tot=0,totY=0,totD=0;
+  for(const p of ps){const v=+p.montant||0;tot+=v;if(pyear(p)===y){totY+=v;const t=ptype(p);byT[t]=(byT[t]||0)+v;byM[p.mode]=(byM[p.mode]||0)+v}if(p.date===td)totD+=v}
+  const last=[...ms.map(m=>m.creeLe),...ps.map(p=>p.creeLe)].filter(Boolean).sort().pop();
+  return{ms,ps,n:ms.length,h:ms.filter(m=>m.sexe==="Masculin").length,f:ms.filter(m=>m.sexe==="Féminin").length,nd:ms.filter(m=>dayOf(m.creeLe)===td).length,tot,totY,totD,byT,byM,last};
+}
+const dayOf=iso=>{if(!iso)return"";const d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const kv=o=>Object.entries(o).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${esc(money(v))}</td></tr>`).join("")||`<tr><td class="mute">Rien pour l'instant</td><td></td></tr>`;
+function compteView(){
+  const a=S.agent||{},st=agentStats(S.me),nom=S.myName;
+  return`<div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${st.h} / ${st.f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${esc(money(st.totD))}</b><span>encaissé aujourd'hui</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé en ${NOW_Y}</span></div></div>
+  <div class="grid" style="align-items:start"><div class="card" style="max-width:none"><h2 style="margin-top:0">Mes informations</h2>
+   <p><span class="mute">Section</span><br><b>${esc(a.section)}</b></p><p><span class="mute">E-mail de connexion</span><br><b>${esc(S.email)}</b></p><p><span class="mute">Agent autorisé depuis</span><br><b>${esc(when(a.depuis)||"—")}</b></p>
+   <form id="fProf" class="f"><label for="pr_nom">Mon prénom et nom</label><input id="pr_nom" value="${esc(nom)}" required><div style="height:12px"></div><label for="pr_tel">Mon téléphone</label><input id="pr_tel" type="tel" value="${esc(a.telephone||"")}">
+   <div class="acts"><button class="btn p">Enregistrer</button></div></form>
+   <p class="mute">Pour changer de section, demandez au responsable.</p>${pwdForm()}</div>
+  <div><h2 style="margin-top:0">Mes encaissements ${NOW_Y}</h2><table><tbody>${kv(st.byT)}</tbody></table><h2>Par mode de paiement</h2><table><tbody>${kv(st.byM)}</tbody></table>
+   <p class="mute">Cet argent doit être remis au trésorier. Le responsable voit le même total.</p></div></div>`;
+}
+
+/* ---------- gestion d'un agent ---------- */
+function openAgent(id){
+  const a=S.agents.get(id);
+  if(!a){if(S.agentOpen===id&&$("dView").open){S.agentOpen=null;$("dView").close()}return}
+  S.agentOpen=id;S.viewKey=null;
+  const st=agentStats(id),y=String(NOW_Y);
+  $("vTitle").textContent=nameOf(id);
+  $("vBody").innerHTML=`<div class="bar"><span>${a.actif?`<span class="tag">Actif</span>`:`<span class="tag o">Suspendu</span>`}</span><span class="mute" style="flex:1">${esc(a.email)} · Dernière activité : ${esc(when(st.last)||"aucune")}</span></div>
+  <div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé en ${y}</span></div><div class="kpi"><b>${esc(money(st.tot))}</b><span>encaissé au total</span></div></div>
+  <form class="f" id="fAgent" data-id="${esc(id)}"><div class="grid">
+   <div><label for="ag_nom">Nom affiché</label><input id="ag_nom" value="${esc(a.nomComplet)}"></div>
+   <div><label for="ag_tel">Téléphone</label><input id="ag_tel" type="tel" value="${esc(a.telephone)}"></div>
+   <div><label for="ag_sec">Section</label><select id="ag_sec">${opts(SEC_NAMES,a.section)}</select></div>
+   <div><label for="ag_note">Note (visible par vous seul)</label><input id="ag_note" value="${esc(a.note)}"></div></div>
+   <div class="acts" style="justify-content:flex-start"><button class="btn p">Enregistrer</button><button type="button" class="btn${a.actif?" d":""}" data-toggle="${esc(id)}">${a.actif?"Suspendre":"Réactiver"}</button><button type="button" class="btn" data-resetpw="${esc(id)}">Envoyer un lien de mot de passe</button><button type="button" class="btn d" data-rmagent="${esc(id)}">Retirer l'agent</button></div></form>
+  <h2>Encaissé en ${y}</h2><table><tbody>${kv(st.byT)}</tbody></table>
+  <h2>Membres recensés (${st.n})</h2>${st.ms.length?`<table><tbody>${[...st.ms].sort((p,q)=>(q.creeLe||"").localeCompare(p.creeLe||"")).slice(0,30).map(m=>`<tr tabindex="0" data-open="${esc(m._uid+"|"+m._id)}"><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.section)} · ${esc(m.telephone)}</span></td><td class="r mute">${esc(when(m.creeLe))}</td></tr>`).join("")}</tbody></table>${st.n>30?`<p class="mute">Les 30 plus récents. Les autres sont dans l'onglet Membres.</p>`:""}`:`<p class="mute">Aucun.</p>`}
+  <h2>Versements encaissés</h2>${st.ps.length?`<table><tbody>${[...st.ps].sort((p,q)=>(q.creeLe||"").localeCompare(p.creeLe||"")).slice(0,30).map(p=>{const m=S.members.get(p._uid+"|"+p.membre)||{};return`<tr><td>${esc(dmy(p.date))} ${esc(p.heure||"")}<br><span class="mute">${esc(fullName(m))} · ${esc(ptype(p))}</span></td><td class="r">${esc(money(p.montant))}</td><td class="r"><button class="btn" data-rec="${esc(p._uid+"|"+p._id)}">Reçu</button></td></tr>`}).join("")}</tbody></table>`:`<p class="mute">Aucun.</p>`}`;
+  if(!$("dView").open)$("dView").showModal();
+}
+
+/* ---------- member form ---------- */
+function openMemForm(m){
+  S.edit=m||null;const adm=S.mode==="admin";
+  $("memTitle").textContent=m?"Modifier "+fullName(m):"Recenser un membre";$("memSave").textContent=m?"Enregistrer les modifications":"Enregistrer";
+  $("memBody").hidden=false;$("memDone").hidden=true;
+  $("m_section").innerHTML=(adm?`<option value="">—</option>`:"")+SEC_NAMES.map(s=>`<option>${esc(s)}</option>`).join("");
+  $("secRow").hidden=!adm;$("m_section").required=adm;
+  const fl=postes();if(m&&m.fonction&&!fl.includes(m.fonction))fl.push(m.fonction);
+  $("m_fonction").innerHTML=opts(["",...fl],m?m.fonction:"");$("m_instr").innerHTML=opts(NIVEAUX,m?m.instruction:"");
+  const set=(id,v)=>{$(id).value=v??""};
+  set("m_prenom",m&&m.prenom);set("m_nom",m&&m.nom);set("m_tel",m&&m.telephone);set("m_quartier",m&&m.quartier);
+  document.querySelectorAll('input[name=sexe]').forEach(r=>r.checked=!!m&&r.value===m.sexe);
+  set("m_section",m?m.section:(adm?(S.fsec||""):S.agent.section));
+  set("m_naissance",m&&m.naissance);set("m_lieu",m&&m.lieuNaissance);set("m_adhesion",m&&m.adhesion);set("m_prof",m&&m.profession);set("m_commune",m&&m.commune);set("m_numero",m&&m.numero);set("m_obs",m&&m.observations);
+  $("moreBox").open=!!m;
+  if(!$("dMem").open)$("dMem").showModal();$("m_prenom").focus();
+}
+async function saveMem(){
+  const g=id=>$(id).value.trim(),m=S.edit,section=S.mode==="admin"?g("m_section"):(m?m.section:S.agent.section);
+  if(!section){toast("Choisissez la section.");return}
+  const sexe=(document.querySelector('input[name=sexe]:checked')||{}).value||"";
+  const data={prenom:g("m_prenom"),nom:g("m_nom").toUpperCase(),sexe,telephone:g("m_tel"),quartier:g("m_quartier"),section,naissance:g("m_naissance"),lieuNaissance:g("m_lieu"),fonction:g("m_fonction"),adhesion:g("m_adhesion"),profession:g("m_prof"),instruction:g("m_instr"),commune:g("m_commune"),numero:g("m_numero")||(m&&m.numero)||"",observations:g("m_obs")};
+  const row=memToRow(data);
+  if(m){if(await write(()=>sb.from("membres").update(row).eq("id",m._id).select(),"Fiche mise à jour."))$("dMem").close();return}
+  const r=await write(()=>sb.from("membres").insert(row).select().single());
+  if(r){$("doneName").textContent=fullName(data);$("doneNum").textContent="N° "+(r.numero||"")+" · section "+(r.section||section);$("memBody").hidden=true;$("memDone").hidden=false}
+}
+
+/* ---------- member view ---------- */
+function openView(key){
+  const m=S.members.get(key);if(!m)return;const ix=index(),y=S.year,adm=S.mode==="admin";
+  const qd=quotaOf(m,y),qv=sumY(ix,key,"qa",y),mp=mjOf(m,y),mv=sumY(ix,key,"mj",y),av=sumY(ix,key,"au",y);
+  const ps=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));
+  $("vTitle").textContent=fullName(m);
+  S.agentOpen=null;
+  const f=[["N° de membre",m.numero],["Section",m.section],["Sexe",m.sexe],["Téléphone",m.telephone],["Quartier / Village",m.quartier],["Fonction au sein de la section",m.fonction],["Bureau de la localité",m.posteLocalite],["Bureau du conseil",m.posteConseil],["Date de naissance",dmy(m.naissance)],["Lieu de naissance",m.lieuNaissance],["Date d'adhésion",dmy(m.adhesion)],["Profession",m.profession],["Niveau d'instruction",m.instruction],["Commune / Ville",m.commune],["Observations",m.observations]].filter(x=>x[1]);
+  $("vBody").innerHTML=`<div class="bar" style="margin:0"><h2 style="margin:0;flex:1">Cotisations</h2>${adm?`<select id="vyear" aria-label="Année">${opts(years(),y)}</select>`:""}</div>
+  <div class="cot">
+   <div><b>Quota annuel ${esc(y)}</b><span class="v"><b>${esc(money(qv))}</b> / ${esc(money(qd))}</span>
+    <span class="mute">${!qd?"Quota non fixé":qv>=qd?"À jour":"Reste "+esc(money(qd-qv))}${(m.quotas||{})[y]!=null?" · quota propre à ce membre":""}</span><span class="v"><button class="btn" data-setq="${esc(key)}">Modifier le montant</button></span></div>
+   <div><b>Engagement MJ ${esc(y)}</b><span class="v"><b>${esc(money(mv))}</b>${mp?` / ${esc(money(mp))}`:""}</span>
+    <span class="mute">${mp?(mv>=mp?"Engagement tenu":"Reste "+esc(money(mp-mv))):"Engagement personnel (montant libre)"}</span><span class="v"><button class="btn" data-setmj="${esc(key)}">${mp?"Changer l'engagement":"Noter un engagement"}</button></span></div>
+   <div><b>Autres versements ${esc(y)}</b><span class="v"><b>${esc(money(av))}</b></span></div>
+  </div>
+  <div class="acts" style="justify-content:flex-start;margin:12px 0 18px"><button class="btn p big" data-pay="${esc(key)}">Enregistrer un versement</button></div>
+  ${ps.length?`<table><tbody>${ps.map(x=>`<tr><td>${esc(dmy(x.date))}<br><span class="mute">${esc(x.recu)}</span></td><td>${esc(ptype(x))} ${esc(pyear(x))}${x.precision?`<br><span class="mute">${esc(x.precision)}</span>`:""}</td><td class="r">${esc(money(x.montant))}</td><td class="r"><button class="btn" data-rec="${esc(x._uid+"|"+x._id)}">Reçu</button></td></tr>`).join("")}</tbody></table>`:`<p class="mute">Aucun versement enregistré.</p>`}
+  <h2>Informations</h2><dl class="facts">${f.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+  <p class="mute">Recensé par ${esc(nameOf(m.creePar||m._uid))} le ${esc(when(m.creeLe))}${m.modifieLe?` · modifié par ${esc(nameOf(m.modifiePar))} le ${esc(when(m.modifieLe))}`:""}</p>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-edit="${esc(key)}">Modifier la fiche</button>${adm?`<button class="btn d" data-del="${esc(key)}">Supprimer</button>`:""}</div>`;
+  S.viewKey=key;if(!$("dView").open)$("dView").showModal();
+}
+function askNum(title,lab,val,hint,fn){$("numTitle").textContent=title;$("numLab").textContent=lab;$("numIn").value=val||"";$("numHint").textContent=hint||"";S.numFn=fn;$("dNum").showModal();$("numIn").focus()}
+
+/* ---------- payments ---------- */
+function openPick(){$("pickQ").value="";drawPick();$("dPick").showModal();$("pickQ").focus()}
+function drawPick(){
+  const q=$("pickQ").value.trim().toLowerCase();let ms=visibleMembers();
+  if(q)ms=ms.filter(m=>[m.nom,m.prenom,m.numero,m.telephone].join(" ").toLowerCase().includes(q));
+  ms=ms.sort((a,b)=>fullName(a).localeCompare(fullName(b),"fr")).slice(0,60);
+  $("pickList").innerHTML=ms.length?ms.map(m=>`<button type="button" data-pickm="${esc(m._uid+"|"+m._id)}"><b>${esc(fullName(m))}</b><br><span class="mute">${esc([m.telephone,m.quartier,m.section].filter(Boolean).join(" · "))}</span></button>`).join(""):`<p class="mute">Aucun membre trouvé. Recensez-le d'abord.</p>`;
+}
+function openPay(key){
+  const m=S.members.get(key);if(!m)return;S.payFor=m;
+  $("payWho").textContent=fullName(m)+" · "+m.numero+" · section "+m.section;
+  const types=[QA,MJ,...extraTypes(),AUTRE];
+  $("payTypes").innerHTML=types.map((t,i)=>`<label><input type="radio" name="ptype" value="${esc(t)}"${i===0?" checked":""}><span>${esc(t)}</span></label>`).join("");
+  $("p_mode").innerHTML=opts(MODES,"Espèces");
+  $("p_montant").value="";$("p_note").value="";$("p_prec").value="";
+  $("payWhen").textContent="Date et heure enregistrées automatiquement : "+dmy(today())+" à "+hhmm()+" · année "+NOW_Y+".";
+  payTypeChanged();$("dPay").showModal();$("p_montant").focus();
+}
+function payTypeChanged(){
+  const t=(document.querySelector('input[name=ptype]:checked')||{}).value,m=S.payFor;if(!m)return;
+  $("precRow").hidden=t!==AUTRE;$("p_prec").required=t===AUTRE;
+  const y=String(NOW_Y),k=m._uid+"|"+m._id,ix=index();let hint="";
+  if(t===QA){const d=quotaOf(m,y),v=sumY(ix,k,"qa",y);hint=d?`Quota ${y} : ${money(d)} · déjà versé ${money(v)} · reste ${money(Math.max(0,d-v))}`:`Aucun quota fixé pour ${y}.`;if(d>v&&!$("p_montant").value)$("p_montant").placeholder=String(d-v)}
+  else if(t===MJ){const d=mjOf(m,y),v=sumY(ix,k,"mj",y);hint=d?`Engagement MJ ${y} : ${money(d)} · déjà versé ${money(v)}`:`Engagement personnel : montant libre.`;$("p_montant").placeholder=""}
+  else{hint="Engagement personnel : montant libre.";$("p_montant").placeholder=""}
+  $("payHint").textContent=hint;
+}
+async function savePay(){
+  const m=S.payFor;if(!m)return;const montant=Math.round(+$("p_montant").value||0);if(montant<=0){toast("Indiquez le montant.");return}
+  const type=(document.querySelector('input[name=ptype]:checked')||{}).value||QA,prec=$("p_prec").value.trim();
+  if(type===AUTRE&&!prec){toast("Précisez pour quoi est ce versement.");return}
+  const r=await write(()=>sb.from("paiements").insert({membre_id:m._id,type,precision:type===AUTRE?prec:"",montant,mode:$("p_mode").value,note:$("p_note").value.trim()}).select().single(),"Versement enregistré.");
+  if(r&&r.id){$("dPay").close();if($("dView").open)$("dView").close();S.viewKey=null;S.agentOpen=null;showReceipt(payFromRow(r,m._uid))}
+}
+
+/* ---------- receipt ---------- */
+const logo=document.querySelector(".badge img");
+function receiptInfo(p){
+  const m=S.members.get(p._uid+"|"+p.membre)||{},t=ptype(p),y=pyear(p);
+  const same=x=>x._uid===p._uid&&x.membre===p.membre&&pyear(x)===y&&(t===QA||t===MJ?ptype(x)===t:false);
+  const tot=[...S.pays.values()].filter(x=>same(x)&&x._id!==p._id&&(x.creeLe||"")<=(p.creeLe||"")).reduce((s,x)=>s+(+x.montant||0),0)+(+p.montant||0);
+  const due=t===QA?quotaOf(m,y):t===MJ?mjOf(m,y):0;
+  return{m,t,y,tot,due,reste:Math.max(0,due-tot)};
+}
+async function showReceipt(p){
+  S.receipt=p;const{m,t,y,tot,due,reste}=receiptInfo(p);
+  try{await document.fonts.ready}catch(_){}try{await logo.decode()}catch(_){}
+  const W=900,H=1200,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,W,210);g.addColorStop(0,"#c9582f");g.addColorStop(.6,"#9b2f17");g.addColorStop(1,"#6e1a10");
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle=g;x.fillRect(0,0,W,210);
+  x.fillStyle="#fff";x.beginPath();x.arc(115,105,82,0,Math.PI*2);x.fill();
+  if(logo.complete&&logo.naturalWidth)x.drawImage(logo,45,35,140,140);
+  x.fillStyle="#fff";x.font="800 28px Manrope, sans-serif";x.fillText("DAHIRATOUL MOUSTARCHIDINE",225,82);x.fillText("WAL MOUSTARCHIDATY",225,118);
+  x.font="600 21px Manrope, sans-serif";x.fillText("Conseil de Foundiougne · Section "+(m.section||p.section||""),225,160);
+  x.fillStyle="#1a0f0c";x.font="800 38px Manrope, sans-serif";x.fillText("REÇU DE VERSEMENT",50,285);
+  x.font="600 22px Manrope, sans-serif";x.fillStyle="#6e5a52";x.fillText("N° "+p.recu,50,325);x.textAlign="right";x.fillText(dmy(p.date)+(p.heure?" à "+p.heure:""),W-50,325);x.textAlign="left";
+  const wrap=(s,X,Y,mw,lh)=>{const ws=String(s||"—").split(" ");let l="";for(const w of ws){const z=l?l+" "+w:w;if(x.measureText(z).width>mw&&l){x.fillText(l,X,Y);l=w;Y+=lh}else l=z}x.fillText(l,X,Y)};
+  const row=(Y,k,v,big)=>{x.fillStyle="#6e5a52";x.font="600 20px Manrope, sans-serif";x.fillText(k,50,Y);x.fillStyle="#1a0f0c";x.font=(big?"800 36px":"700 24px")+" Manrope, sans-serif";wrap(v,50,Y+(big?44:34),W-100,big?40:30)};
+  x.strokeStyle="#eadcd5";x.lineWidth=2;x.beginPath();x.moveTo(50,355);x.lineTo(W-50,355);x.stroke();
+  row(405,"Reçu de",fullName(m)+(m.numero?"  ·  "+m.numero:""));
+  row(495,"La somme de",money(p.montant),true);
+  x.fillStyle="#1a0f0c";x.font="italic 600 20px Manrope, sans-serif";wrap("("+enLettres(p.montant)+" francs CFA)",50,578,W-100,28);
+  row(645,"Pour",(t===AUTRE?"Autre — "+(p.precision||""):t)+(t===QA||t===MJ?" "+y:"")+(p.note?" · "+p.note:""));
+  row(735,"Mode de paiement",p.mode);
+  let yy=810;
+  if(due){x.fillStyle="#faf3ef";x.fillRect(50,yy,W-100,140);
+    const cols=[[t===QA?"Quota "+y:"Engagement "+y,money(due)],["Total versé "+y,money(tot)],["Reste à payer",money(reste)]];
+    cols.forEach(([k,v],i)=>{const X=74+i*((W-148)/3);x.fillStyle="#6e5a52";x.font="600 18px Manrope, sans-serif";x.fillText(k,X,yy+50);x.fillStyle=i===2&&reste?"#b42318":"#1a0f0c";x.font="800 26px Manrope, sans-serif";x.fillText(v,X,yy+95)});yy+=180}
+  else if(t===MJ){x.fillStyle="#6e5a52";x.font="600 20px Manrope, sans-serif";x.fillText("Total versé pour l'engagement MJ "+y+" : "+money(tot),50,yy+30);yy+=80}
+  const by=p.enregistrePar||p._uid,byName=by===S.me?(S.myName||(S.mode==="admin"?"le responsable":(S.agent&&S.agent.nomComplet)||"l'agent")):nameOf(by);
+  x.fillStyle="#6e5a52";x.font="600 18px Manrope, sans-serif";x.fillText("Encaissé par : "+byName,50,Math.max(yy+20,1030));x.fillText("Enregistré le "+when(p.creeLe),50,Math.max(yy+50,1060));
+  x.save();x.translate(W-170,1050);x.rotate(-0.18);x.strokeStyle="#9b2f17";x.lineWidth=4;x.beginPath();x.arc(0,0,80,0,Math.PI*2);x.stroke();x.fillStyle="#9b2f17";x.textAlign="center";x.font="800 24px Manrope, sans-serif";x.fillText("PAYÉ",0,-4);x.font="700 15px Manrope, sans-serif";x.fillText("DMWM",0,22);x.restore();
+  x.fillStyle="#6e1a10";x.fillRect(0,H-46,W,46);x.fillStyle="#fff";x.font="600 16px Manrope, sans-serif";x.fillText("Reçu généré par le registre DMWM Foundiougne — à conserver",50,H-17);
+  S.rc=c;$("rimg").src=c.toDataURL("image/png");
+  if(!$("dRec").open)$("dRec").showModal();
+}
+function receiptText(p){const{m,t,y,tot,due,reste}=receiptInfo(p);return`DMWM Foundiougne — Reçu N° ${p.recu}\nDate : ${dmy(p.date)}${p.heure?" à "+p.heure:""}\nReçu de : ${fullName(m)} (${m.numero||""}) — section ${m.section||p.section||""}\nMontant : ${money(p.montant)} (${enLettres(p.montant)} francs CFA)\nPour : ${t===AUTRE?"Autre — "+p.precision:t+" "+y}\nMode : ${p.mode}`+(due?`\n${t===QA?"Quota":"Engagement"} ${y} : ${money(due)} · Total versé : ${money(tot)} · Reste : ${money(reste)}`:"")}
+
+/* ---------- csv ---------- */
+async function csv(kind){
+  
+  const q=v=>{const s=String(v??"");return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const ix=index(),y=S.year;let rows;
+  if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
+    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameOf(m.creePar||m._uid),when(m.creeLe),m.observations])}}
+  else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le"]];
+    for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameOf(p.enregistrePar||p._uid),when(p.creeLe)])}}
+  const txt="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
+  S.dl.save({filename:(kind==="m"?"membres":"versements")+"-dmwm-"+today()+".csv",data:txt});
+}
+
+/* ---------- confirm ---------- */
+function ask(t,fn){$("askTxt").textContent=t;S.askFn=fn;$("dAsk").showModal()}
+$("askOk").addEventListener("click",async()=>{$("dAsk").close();const f=S.askFn;S.askFn=null;if(f)await f()});
+
+/* ---------- events ---------- */
+const formErr=(f,msg)=>{let e=f.querySelector(".ferr");if(!e){if(!msg)return;e=document.createElement("p");e.className="note ferr";e.setAttribute("role","alert");f.prepend(e)}e.textContent=msg;e.hidden=!msg};
+const upd=(table,id,vals)=>()=>sb.from(table).update(vals).eq("id",id).select();
+document.addEventListener("click",async ev=>{
+  const t=ev.target.closest("button,tr[data-open],a[data-openm]");if(!t)return;const d=t.dataset;
+  if("close"in d){t.closest("dialog").close();return}
+  if(d.auth){S.auth=d.auth;S.authMsg="";render();return}
+  if(d.openm){ev.preventDefault();openView(d.openm);return}
+  if(d.agent){openAgent(d.agent);return}
+  if(d.addb){S.pickFor=d.addb;openPick();return}
+  if(d.rmb){const[kind,...rest]=d.rmb.split("|"),k=rest.join("|"),m=S.members.get(k),[,title,col]=BLV[kind];if(!m)return;
+    ask(`Retirer ${fullName(m)} du ${title.toLowerCase()} ?`,()=>write(upd("membres",m._id,{[col]:null}),"Retiré du bureau."));return}
+  if(d.rmagent){const id=d.rmagent;ask(`Retirer ${nameOf(id)} de la liste des agents ? Il ne pourra plus rien voir ni saisir. Ses saisies restent dans le registre.`,async()=>{if(await write(upd("profiles",id,{statut:"retire"}),"Agent retiré.")){S.agentOpen=null;$("dView").close()}});return}
+  if(d.reactivate){write(upd("profiles",d.reactivate,{statut:"attente"}),"Le compte est revenu dans les demandes d'accès.");return}
+  if(d.resetpw){const a=S.agents.get(d.resetpw);if(!a||!a.email)return;
+    ask(`Envoyer à ${a.email} un lien pour choisir un nouveau mot de passe ?`,async()=>{const{error}=await sb.auth.resetPasswordForEmail(a.email,{redirectTo:location.origin});toast(error?"Envoi impossible : "+error.message:"Lien envoyé à "+a.email+".")});return}
+  if(d.tab){S.tab=d.tab;S.lim=200;render();return}
+  if(d.asub){S.asub=d.asub;render();return}
+  if(d.delp){const p=S.pays.get(d.delp);if(!p)return;const m=S.members.get(p._uid+"|"+p.membre)||{};
+    ask(`Annuler le versement de ${money(p.montant)} (${ptype(p)}) de ${fullName(m)}, reçu ${p.recu} ? Il sera supprimé du registre.`,()=>write(()=>sb.from("paiements").delete().eq("id",p._id).select(),"Versement annulé."));return}
+  if(d.open){openView(d.open);return}
+  if(d.pickm){$("dPick").close();if(S.pickFor==="pay")openPay(d.pickm);else openPoste(S.pickFor,d.pickm);return}
+  if(d.pay){openPay(d.pay);return}
+  if(d.edit){$("dView").close();S.viewKey=null;openMemForm(S.members.get(d.edit));return}
+  if(d.rec){const p=S.pays.get(d.rec);if(p)showReceipt(p);return}
+  if(d.setq){const m=S.members.get(d.setq),y=S.year;if(!m)return;
+    askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),quotaDefault(y)?"Quota général : "+money(quotaDefault(y)):"Aucun quota général fixé pour cette année.",v=>write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[y]:v}}),"Quota enregistré."));return}
+  if(d.setmj){const m=S.members.get(d.setmj),y=S.year;if(!m)return;
+    askNum("Engagement MJ "+y,"Montant promis par "+fullName(m)+" pour "+y+" (FCFA)",mjOf(m,y),"Facultatif : sert seulement à suivre ce qui reste à verser. Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{mj:{...(m.mj||{}),[y]:v}}),"Engagement noté."));return}
+  if(d.del){const m=S.members.get(d.del);if(!m)return;const n=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).length;
+    ask(`Supprimer définitivement la fiche de ${fullName(m)}${n?` et ses ${n} versement(s)`:""} ? Cette action ne peut pas être annulée.`,async()=>{if(await write(()=>sb.from("membres").delete().eq("id",m._id).select(),"Fiche supprimée.")){S.viewKey=null;$("dView").close()}});return}
+  if(d.approve){const id=d.approve,dm=S.demandes.get(id)||{},sel=document.querySelector(`[data-secfor="${CSS.escape(id)}"]`),sec=sel?sel.value:dm.section;
+    if(!sec){toast("Choisissez d'abord la section de cet agent.");return}
+    write(upd("profiles",id,{statut:"actif",section:sec,approuve_le:new Date().toISOString()}),"Accès autorisé pour la section "+sec+".");return}
+  if(d.reject){const id=d.reject;ask("Refuser cette demande d'accès ?",()=>write(upd("profiles",id,{statut:"refuse"}),"Demande refusée."));return}
+  if(d.toggle){const id=d.toggle,a=S.agents.get(id);if(!a)return;
+    if(a.actif)ask(`Suspendre l'accès de ${nameOf(id)} ? Ses saisies restent visibles pour vous.`,()=>write(upd("profiles",id,{statut:"suspendu"}),"Accès suspendu."));
+    else write(upd("profiles",id,{statut:"actif"}),"Accès réactivé.");return}
+  const a=d.act;
+  if(a==="logout"){await sb.auth.signOut();setUser(null);return}
+  if(a==="editReq"){S.editReq=true;render();return}
+  if(a==="noEditReq"){S.editReq=false;render();return}
+  if(a==="newMem"||a==="again")openMemForm(null);
+  if(a==="newPay"){S.pickFor="pay";openPick()}
+  if(a==="more"){S.lim+=200;render()}
+  if(a==="csvM")csv("m");if(a==="csvP")csv("p");
+});
+document.addEventListener("keydown",ev=>{const t=ev.target.closest&&ev.target.closest("tr[data-open]");if(t&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openView(t.dataset.open)}});
+document.addEventListener("input",ev=>{const t=ev.target;
+  if(t.id==="q"){S.q=t.value;S.lim=200;const pos=t.selectionStart;render();const q=$("q");q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}
+  if(t.id==="pickQ")drawPick()});
+document.addEventListener("change",ev=>{const t=ev.target;
+  if(t.id==="fsec"){S.fsec=t.value;render()}if(t.id==="bsec"){S.bsec=t.value;render()}if(t.id==="fstat"){S.fstat=t.value;render()}
+  if(t.id==="fyear"||t.id==="g_year"){S.year=t.value;render()}
+  if(t.id==="vyear"){S.year=t.value;openView(S.viewKey);render()}
+  if(t.name==="ptype")payTypeChanged()});
+const pwOk=(f,a,b)=>{if(a.length<8){formErr(f,"Le mot de passe doit faire au moins 8 caractères.");return false}if(a!==b){formErr(f,"Les deux mots de passe ne sont pas identiques.");return false}return true};
+document.addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector(".btn.p");if(btn)btn.disabled=true;formErr(f,"");
+  try{
+    if(f.id==="fLogin"){const{error}=await sb.auth.signInWithPassword({email:$("li_mail").value.trim(),password:$("li_pw").value});
+      if(error)formErr(f,/confirm/i.test(error.message)?"Votre e-mail n'est pas encore confirmé : ouvrez le lien reçu par e-mail.":/invalid/i.test(error.message)?"E-mail ou mot de passe incorrect.":"Connexion impossible : "+error.message);else S.authMsg=""}
+    if(f.id==="fSignup"){const pw=$("su_pw").value;if(!pwOk(f,pw,$("su_pw2").value))return;
+      const{data,error}=await sb.auth.signUp({email:$("su_mail").value.trim(),password:pw,options:{emailRedirectTo:location.origin,data:{nom_complet:$("su_nom").value.trim(),telephone:$("su_tel").value.trim(),section_demandee:$("su_sec").value}}});
+      if(error){formErr(f,/registered|exists/i.test(error.message)?"Un compte existe déjà avec cet e-mail : connectez-vous.":"Création impossible : "+error.message);return}
+      if(!data.session){S.auth="in";S.authMsg="Compte créé. Ouvrez le lien de confirmation envoyé à votre e-mail, puis connectez-vous.";render()}else S.authMsg=""}
+    if(f.id==="fForgot"){const{error}=await sb.auth.resetPasswordForEmail($("fg_mail").value.trim(),{redirectTo:location.origin});
+      if(error)formErr(f,"Envoi impossible : "+error.message);else{S.auth="in";S.authMsg="Si un compte existe avec cette adresse, un lien vient d'être envoyé. Regardez aussi dans les courriers indésirables.";render()}}
+    if(f.id==="fNewPwd"){const p=$("rp1").value;if(!pwOk(f,p,$("rp2").value))return;const{error}=await sb.auth.updateUser({password:p});
+      if(error)formErr(f,"Mot de passe refusé : "+error.message);else{S.recovery=false;history.replaceState(null,"",location.pathname);toast("Mot de passe enregistré.");render();loadAll()}}
+    if(f.id==="fPwd"){const p=$("np1").value;if(!pwOk(f,p,$("np2").value))return;const{error}=await sb.auth.updateUser({password:p});
+      if(error)formErr(f,"Mot de passe refusé : "+error.message);else{f.reset();toast("Mot de passe changé.")}}
+    if(f.id==="fMem")await saveMem();
+    if(f.id==="fPay")await savePay();
+    if(f.id==="fNum"){const v=Math.max(0,Math.round(+$("numIn").value||0)),fn=S.numFn;$("dNum").close();if(fn)await fn(v)}
+    if(f.id==="fReq"){const nom=$("r_nom").value.trim(),sec=$("r_sec").value;if(nom&&sec&&await write(upd("profiles",S.me,{nom_complet:nom,section_demandee:sec,telephone:$("r_tel").value.trim()}),"Demande envoyée."))S.editReq=false}
+    if(f.id==="fReg"){const y=$("g_year").value,v=Math.max(0,Math.round(+$("g_quota").value||0));await write(()=>sb.from("reglages").update({quotas:{...(S.reg.quotas||{}),[y]:v}}).eq("id",1).select(),"Quota "+y+" enregistré : "+money(v))}
+    if(f.id==="fPoste"){const pf=S.posteFor,m=pf&&S.members.get(pf.key),v=$("posteSel").value;if(m&&v){const col=BLV[pf.kind][2];if(await write(upd("membres",m._id,{[col]:v}),"Ajouté au bureau."))$("dPoste").close()}}
+    if(f.id==="fProf"){const nom=$("pr_nom").value.trim();if(nom)await write(upd("profiles",S.me,{nom_complet:nom,telephone:$("pr_tel").value.trim()}),"Informations enregistrées.")}
+    if(f.id==="fAgent"){const id=f.dataset.id;await write(upd("profiles",id,{nom_complet:$("ag_nom").value.trim(),telephone:$("ag_tel").value.trim(),section:$("ag_sec").value,note:$("ag_note").value.trim()}),"Agent mis à jour.")}
+    if(f.id==="fPostes"){const list=[...new Set($("g_postes").value.split("\n").map(s=>s.trim()).filter(s=>s&&s!=="Membre"))];await write(()=>sb.from("reglages").update({postes:list}).eq("id",1).select(),"Postes enregistrés.")}
+    if(f.id==="fTypes"){const list=[...new Set($("g_types").value.split("\n").map(s=>s.trim()).filter(s=>s&&![QA,MJ,AUTRE].includes(s)))];await write(()=>sb.from("reglages").update({types:list}).eq("id",1).select(),"Types enregistrés.")}
+  }finally{if(btn)btn.disabled=false}});
+$("rDl").addEventListener("click",()=>{const p=S.receipt;if(!S.rc||!p)return;S.rc.toBlob(b=>S.dl.save({filename:"recu-"+p.recu+".png",data:b}),"image/png")});
+$("rCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(receiptText(S.receipt));toast("Texte du reçu copié.")}catch(_){toast("Copie impossible ici.")}});
+
+render();
+start().catch(e=>{S.loadErr="Démarrage impossible : "+((e&&e.message)||e);S.mode="login";render()});
+}
+</script>
+</body>
+</html>
