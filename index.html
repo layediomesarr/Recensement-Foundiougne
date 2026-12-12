@@ -183,8 +183,8 @@ const CLASSES=[
   ["Élémentaire",[["CI"],["CP"],["CE1"],["CE2"],["CM1"],["CM2","CFEE / Entrée en 6e"]],"Primaire"],
   ["Moyen",[["6e"],["5e"],["4e"],["3e","BFEM"]],"Secondaire"],
   ["Secondaire",[["2nde"],["1ère"],["Terminale","BAC"]],"Secondaire"],
-  ["Formation professionnelle",[["CAP 1re année"],["CAP 2e année","CAP"],["BT / BEP"],["BTS 1re année"],["BTS 2e année","BTS"]],"Formation professionnelle"],
-  ["Université",[["Licence 1"],["Licence 2"],["Licence 3","Licence"],["Master 1"],["Master 2","Master"],["Doctorat"]],"Supérieur"],
+  ["Formation professionnelle",[["CAP 1re année"],["CAP 2e année"],["BT / BEP"],["BTS 1re année"],["BTS 2e année"]],"Formation professionnelle"],
+  ["Université",[["Licence 1"],["Licence 2"],["Licence 3"],["Master 1"],["Master 2"],["Doctorat"]],"Supérieur"],
   ["Enseignement arabe / coranique",[["Daara"],["Arabe – élémentaire"],["Arabe – moyen"],["Arabe – secondaire"]],"Coranique / Arabe"]];
 const EXAMEN=Object.fromEntries(CLASSES.flatMap(([,l])=>l.filter(c=>c[1]).map(c=>[c[0],c[1]])));
 const NIV_CLASSE=Object.fromEntries(CLASSES.flatMap(([,l,n])=>l.map(c=>[c[0],n])));
@@ -489,7 +489,7 @@ function adminView(){
   if(sub==="param")return out+regView();
   if(sub==="donnees")return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Exporter le registre</h2><p class="mute">Fichiers CSV qui s'ouvrent dans Excel : tous les membres de toutes les sections, ou tous les versements de toutes les années.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvM">Exporter les membres</button><button class="btn p" data-act="csvP">Exporter les versements</button></div>
-    <h2>Élèves et étudiants</h2><p class="mute">La liste des membres en classe d'examen (CFEE, BFEM, BAC, CAP, BTS, Licence, Master), classée par examen puis par section, ou celle de tous les élèves et étudiants.</p>
+    <h2>Élèves et étudiants</h2><p class="mute">La liste des membres en classe d'examen (CFEE, BFEM, BAC), classée par examen puis par section, ou celle de tous les élèves et étudiants.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvEx">Exporter les classes d'examen</button><button class="btn" data-act="csvSco">Exporter tous les élèves et étudiants</button></div>
     <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
     <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
