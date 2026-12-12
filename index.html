@@ -15,6 +15,21 @@
    COLOUR and TYPE: the logo's globe terracotta to deep red, its black, its gold quill; white paper; Manrope.
    LAYOUT: masthead, tabs, one column of large controls; dialogs for forms and receipts; phone first. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#140d0b);--panel:light-dark(#faf3ef,#211714);--ink:light-dark(#1a0f0c,#f3e7e1);--mute:light-dark(#6e5a52,#b9a39a);--line:light-dark(#eadcd5,#3a2a25);--r:#9b2f17;--r2:light-dark(#fbe6dc,#3b1d14);--gold:light-dark(#8a5a17,#e0ad5c);--ok:light-dark(#e6f2e6,#183020);--okInk:light-dark(#21602d,#9fe0ac);--warn:light-dark(#fff1e0,#3a2812);--warnInk:light-dark(#8a4b00,#ffc979);--red:light-dark(#b42318,#ff7b6e)}
+.loc{display:flex;flex-wrap:wrap;gap:14px 40px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 18px;margin:18px 0 6px}
+.loc>div{display:flex;flex-direction:column;gap:4px;min-width:220px}.loc b{font-size:1.5rem}
+tr.tot td{border-top:2px solid var(--line)}
+#printArea{display:none}
+.bdg-grid{display:grid;grid-template-columns:repeat(2,85.6mm);gap:6mm;justify-content:center}
+.bdg{width:85.6mm;height:54mm;box-sizing:border-box;border:.3mm solid #d9c6bd;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:#1a0f0c;font-family:inherit;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bdg-h{display:flex;align-items:center;gap:2.5mm;background:#9b2f17;color:#fff;padding:2.2mm 3mm}
+.bdg-h img{width:10mm;height:10mm;object-fit:contain;background:#fff;border-radius:50%;padding:.6mm}
+.bdg-h b{display:block;font-size:11pt;letter-spacing:.08em}.bdg-h span{display:block;font-size:6.2pt;opacity:.92}
+.bdg-b{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1mm 3mm;gap:1.2mm}
+.bdg-n{font-size:13pt;line-height:1.15}
+.bdg-p{display:inline-block;background:#fbe6dc;color:#9b2f17;border-radius:9mm;padding:.8mm 3.5mm;font-weight:700;font-size:9pt}
+.bdg-u{font-size:7.5pt;color:#6e5a52}
+.bdg-f{display:flex;justify-content:space-between;border-top:.6mm solid #8a5a17;padding:1.2mm 3mm;font-size:7pt;color:#6e5a52}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}body.printing{background:#fff;margin:0}@page{margin:10mm}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
@@ -231,6 +246,10 @@ const postes=()=>Array.isArray(S.reg.postes)&&S.reg.postes.length?["Membre",...S
 const rang=p=>{const l=postes(),i=l.indexOf(p);return i<0?99:i===0?l.length:i};
 const extraTypes=()=>Array.isArray(S.reg.types)?S.reg.types.filter(Boolean):[];
 const quotaOf=(m,y)=>+((m.quotas||{})[y])||0;
+// Quota fixé pour une section (réglages.quotas.sections[année][section]) ; celui de la localité = somme des sections.
+const secQuotas=y=>(((S.reg&&S.reg.quotas)||{}).sections||{})[y]||{};
+const secQuota=(sec,y)=>+secQuotas(y)[sec]||0;
+const locQuota=y=>SEC_NAMES.reduce((t,s)=>t+secQuota(s,y),0);
 const mjOf=(m,y)=>+((m.mj||{})[y])||0;
 
 function enLettres(n){n=Math.round(Math.abs(+n||0));if(!n)return"zéro";
@@ -429,8 +448,15 @@ function boardView(){
   let out=`<div class="bar"><span class="mute" style="flex:1">Année de cotisation (elle passe à l'année suivante le lendemain du Gamou)</span>${yearSel()}</div>
   <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${ms.filter(m=>scolaire(m.profession)).length}</b><span>élèves et étudiants</span></div><div class="kpi"><b>${ms.filter(m=>examOf(m)).length}</b><span>en classe d'examen</span></div></div>
   <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
-  out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota dû</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
-  for(const[k,s]of Object.entries(per)){const q=s.qd?Math.min(100,Math.round(s.qv/s.qd*100)):0;out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${s.n}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
+  const adm=S.mode==="admin",lq=locQuota(y),lp=lq?Math.min(100,Math.round(qv/lq*100)):0;
+  out+=`<div class="loc"><div><span class="mute">Quota de la localité de Foundiougne — ${esc(y)}</span><b>${lq?esc(money(lq)):"Non fixé"}</b><span class="mute">${lq?"Somme des quotas des 8 sections":"Fixez le quota de chaque section ci-dessous : leur somme donne celui de la localité."}</span></div>${lq?`<div><span class="mute">Versé</span><b>${esc(money(qv))}</b><div class="prog" title="${lp} %"><i style="width:${lp}%"></i></div><span class="mute">${lp} % · reste ${esc(money(Math.max(0,lq-qv)))}</span></div>`:""}</div>`;
+  out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota de la section</th><th class="r">Quotas des membres</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
+  let tn=0,tq=0,td=0,tv=0,tm=0,ta=0;
+  for(const[k,s]of Object.entries(per)){const sq=secQuota(k,y),base=sq||s.qd,q=base?Math.min(100,Math.round(s.qv/base*100)):0;tn+=s.n;tq+=sq;td+=s.qd;tv+=s.qv;tm+=s.mv;ta+=s.av;
+    const fix=adm&&SEC_NAMES.includes(k)?` <button class="btn" data-setsq="${esc(k)}">${sq?"Modifier":"Fixer"}</button>`:"";
+    out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${s.n}</td><td class="r">${sq?esc(money(sq)):'<span class="mute">Non fixé</span>'}${fix}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %${sq?" du quota de la section":" des quotas des membres"}"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
+  const tp=tq?Math.min(100,Math.round(tv/tq*100)):0;
+  out+=`<tr class="tot"><td><b>Localité de Foundiougne</b></td><td class="r"><b>${tn}</b></td><td class="r"><b>${tq?esc(money(tq)):"—"}</b></td><td class="r"><b>${esc(money(td))}</b></td><td class="r"><b>${esc(money(tv))}</b></td><td><div class="prog" title="${tp} %"><i style="width:${tp}%"></i></div></td><td class="r"><b>${esc(money(tm))}</b></td><td class="r"><b>${esc(money(ta))}</b></td></tr>`;
   out+=`</tbody></table></div>`;
   const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid,mine:(m.creePar||m._uid)===S.me})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid,mine:(p.enregistrePar||p._uid)===S.me}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,10);
   out+=`<h2>Dernières saisies</h2>`+(act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.mine?a.txt.replace(/^a /,"avez "):a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`);
@@ -523,17 +549,29 @@ function adminView(){
 
 /* ---------- bureaux ---------- */
 const BLV={loc:["posteLocalite","Bureau de la localité","poste_localite"],con:["posteConseil","Bureau du conseil","poste_conseil"]};
-const bTable=(list,field,kind)=>list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Poste</th><th>Nom</th><th>Section</th><th>Téléphone</th>${kind?"<th></th>":""}</tr></thead><tbody>${list.map(m=>{const k=m._uid+"|"+m._id;return`<tr><td><b>${esc(m[field])}</b></td><td><a href="#" data-openm="${esc(k)}">${esc(fullName(m))}</a></td><td>${esc(m.section)}</td><td>${esc(m.telephone)}</td>${kind?`<td><button class="btn d" data-rmb="${esc(kind+"|"+k)}">Retirer</button></td>`:""}</tr>`}).join("")}</tbody></table></div>`:"";
+const bTable=(list,field,kind,bk)=>list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Poste</th><th>Nom</th><th>Section</th><th>Téléphone</th><th></th></tr></thead><tbody>${list.map(m=>{const k=m._uid+"|"+m._id;return`<tr><td><b>${esc(m[field])}</b></td><td><a href="#" data-openm="${esc(k)}">${esc(fullName(m))}</a></td><td>${esc(m.section)}</td><td>${esc(m.telephone)}</td><td class="r"><button class="btn" data-badge="${esc(bk+"|"+k)}">Badge</button>${kind?` <button class="btn d" data-rmb="${esc(kind+"|"+k)}">Retirer</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:"";
+/* Badge : bk = "sec:<section>", "loc" ou "con" */
+const bInfo=(bk,m)=>bk==="loc"?[m.posteLocalite,"Bureau de la localité de Foundiougne"]:bk==="con"?[m.posteConseil,"Bureau du conseil de Foundiougne"]:[m.fonction,"Bureau de la section "+m.section];
+function badgeHtml(bk,m){const[poste,bureau]=bInfo(bk,m),logo=new URL("logo.png",location.href).href;
+  return`<div class="bdg"><div class="bdg-h"><img src="${esc(logo)}" alt=""><div><b>DMWM</b><span>Dahiratoul Moustarchidine wal Moustarchidaty</span></div></div>
+  <div class="bdg-b"><div class="bdg-n">${esc(m.prenom||"")} <b>${esc((m.nom||"").toUpperCase())}</b></div><div class="bdg-p">${esc(poste||"")}</div><div class="bdg-u">${esc(bureau)}</div></div>
+  <div class="bdg-f"><span>Section ${esc(m.section||"")}${m.numero?" · N° "+esc(m.numero):""}</span><span>${esc(String(NOW_Y))}</span></div></div>`}
+function printBadges(items){if(!items.length){toast("Aucun membre dans ce bureau.");return}
+  let a=document.getElementById("printArea");if(!a){a=document.createElement("div");a.id="printArea";document.body.appendChild(a)}
+  a.innerHTML=`<div class="bdg-grid">${items.map(([bk,m])=>badgeHtml(bk,m)).join("")}</div>`;
+  document.body.classList.add("printing");const done=()=>{document.body.classList.remove("printing");window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);
+  const imgs=[...a.querySelectorAll("img")];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>window.print(),50))}
+const bList=bk=>{const ms=visibleMembers();if(bk==="loc")return ms.filter(m=>m.posteLocalite).sort((a,b)=>rang(a.posteLocalite)-rang(b.posteLocalite));if(bk==="con")return ms.filter(m=>m.posteConseil).sort((a,b)=>rang(a.posteConseil)-rang(b.posteConseil));const sec=bk.slice(4);return ms.filter(m=>m.section===sec&&m.fonction&&m.fonction!=="Membre").sort((a,b)=>rang(a.fonction)-rang(b.fonction))};
 function bureauView(){
   const adm=S.mode==="admin",ms=visibleMembers();let out="";
   const secs=adm?(S.bsec?[S.bsec]:SEC_NAMES):[S.agent.section];
   out+=`<div class="bar"><h2 style="margin:0;flex:1">Bureau de section</h2>${adm?`<select id="bsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.bsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}</div>
   <p class="mute">Le bureau de section se remplit tout seul : c'est la « fonction au sein de la section » choisie lors du recensement.</p>`;
-  for(const sec of secs){const list=ms.filter(m=>m.section===sec&&m.fonction&&m.fonction!=="Membre").sort((a,b)=>rang(a.fonction)-rang(b.fonction));
-    out+=`<h3 style="margin:18px 0 8px">${esc(sec)}</h3>`+(bTable(list,"fonction","")||`<p class="mute">Aucun responsable enregistré pour cette section.</p>`)}
+  for(const sec of secs){const list=bList("sec:"+sec);
+    out+=`<div class="bar" style="margin:18px 0 8px"><h3 style="margin:0;flex:1">${esc(sec)}</h3>${list.length?`<button class="btn" data-badges="sec:${esc(sec)}">Imprimer les badges</button>`:""}</div>`+(bTable(list,"fonction","","sec:"+sec)||`<p class="mute">Aucun responsable enregistré pour cette section.</p>`)}
   if(!adm)return out+`<p class="note" style="margin-top:22px">Les bureaux de la localité et du conseil sont gérés par le responsable.</p>`;
   for(const[kind,[field,title]]of Object.entries(BLV)){const list=ms.filter(m=>m[field]).sort((a,b)=>rang(a[field])-rang(b[field]));
-    out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">${esc(title)}</h2><button class="btn p" data-addb="${kind}">+ Ajouter un membre</button></div>`+(bTable(list,field,kind)||`<div class="empty">Personne pour l'instant. Ajoutez un membre déjà recensé.</div>`)}
+    out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">${esc(title)}</h2>${list.length?`<button class="btn" data-badges="${kind}">Imprimer les badges</button>`:""}<button class="btn p" data-addb="${kind}">+ Ajouter un membre</button></div>`+(bTable(list,field,kind,kind)||`<div class="empty">Personne pour l'instant. Ajoutez un membre déjà recensé.</div>`)}
   return out;
 }
 function openPoste(kind,key){
@@ -552,9 +590,12 @@ function agentStats(uid){
 }
 const dayOf=iso=>{if(!iso)return"";const d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const kv=o=>Object.entries(o).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${esc(money(v))}</td></tr>`).join("")||`<tr><td class="mute">Rien pour l'instant</td><td></td></tr>`;
+function secQuotaNote(){if(S.mode!=="agent"||!S.agent||!S.agent.section)return"";const sec=S.agent.section,y=String(NOW_Y),sq=secQuota(sec,y);if(!sq)return"";
+  const ix=index();let v=0;for(const m of [...S.members.values()].filter(m=>m.section===sec))v+=sumY(ix,m._uid+"|"+m._id,"qa",y);
+  return`<div class="note">Quota ${esc(y)} de la section ${esc(sec)} : <b>${esc(money(sq))}</b> · versé (membres que vous avez recensés) : ${esc(money(v))}</div>`}
 function compteView(){
   const a=S.agent||{},st=agentStats(S.me),nom=S.myName;
-  return`<div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${st.h} / ${st.f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${esc(money(st.totD))}</b><span>encaissé aujourd'hui</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé pour ${NOW_Y}</span></div></div>
+  return secQuotaNote()+`<div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${st.h} / ${st.f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${esc(money(st.totD))}</b><span>encaissé aujourd'hui</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé pour ${NOW_Y}</span></div></div>
   <div class="grid" style="align-items:start"><div class="card" style="max-width:none"><h2 style="margin-top:0">Mes informations</h2>
    <p><span class="mute">Section</span><br><b>${esc(a.section)}</b></p><p><span class="mute">E-mail de connexion</span><br><b>${esc(S.email)}</b></p><p><span class="mute">Agent autorisé depuis</span><br><b>${esc(when(a.depuis)||"—")}</b></p>
    <form id="fProf" class="f"><label for="pr_nom">Mon prénom et nom</label><input id="pr_nom" value="${esc(nom)}" required><div style="height:12px"></div><label for="pr_tel">Mon téléphone</label><input id="pr_tel" type="tel" value="${esc(a.telephone||"")}">
@@ -768,6 +809,10 @@ document.addEventListener("click",async ev=>{
   if(d.rec){const p=S.pays.get(d.rec);if(p)showReceipt(p);return}
   if(d.setq){const m=S.members.get(d.setq),y=S.year;if(!m)return;
     askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),"Le montant que ce membre doit verser en "+y+". Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[y]:v}}),"Quota enregistré."));return}
+  if(d.badge){const i=d.badge.lastIndexOf("|",d.badge.lastIndexOf("|")-1),bk=d.badge.slice(0,i),m=S.members.get(d.badge.slice(i+1));if(m)printBadges([[bk,m]]);return}
+  if(d.badges){printBadges(bList(d.badges).map(m=>[d.badges,m]));return}
+  if(d.setsq){const sec=d.setsq,y=S.year;
+    askNum("Quota "+y+" — section "+sec,"Montant que la section "+sec+" doit réunir pour "+y+" (FCFA)",secQuota(sec,y),"Le quota de la localité de Foundiougne est la somme des quotas des 8 sections. Mettez 0 pour l'effacer.",v=>{const q={...((S.reg.quotas)||{})},ss={...(q.sections||{})},yy={...(ss[y]||{})};if(v>0)yy[sec]=v;else delete yy[sec];ss[y]=yy;q.sections=ss;return write(()=>sb.from("reglages").update({quotas:q}).eq("id",1).select(),"Quota de la section "+sec+" enregistré.")});return}
   if(d.setmj){const m=S.members.get(d.setmj),y=S.year;if(!m)return;
     askNum("Engagement MJ "+y,"Montant promis par "+fullName(m)+" pour "+y+" (FCFA)",mjOf(m,y),"Facultatif : sert seulement à suivre ce qui reste à verser. Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{mj:{...(m.mj||{}),[y]:v}}),"Engagement noté."));return}
   if(d.del){const m=S.members.get(d.del);if(!m)return;const n=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).length;
