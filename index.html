@@ -118,9 +118,9 @@ details.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex
     <div><label for="m_quartier">Quartier / Village</label><input id="m_quartier"></div>
     <div><label for="m_fonction">Fonction au sein de la section</label><select id="m_fonction" required></select></div>
     <div><label for="m_prof">Profession</label><input id="m_prof" required list="profs"></div>
+    <div class="w"><label for="m_instr">Niveau d'instruction</label><select id="m_instr" required></select></div>
     <div class="w" id="classeRow" hidden><label for="m_classe">Classe / niveau d'études</label><select id="m_classe"></select><p class="mute" id="classeHint" style="margin:6px 0 0"></p></div>
     <div class="w" id="etabRow" hidden><label for="m_etab">École / établissement (facultatif)</label><input id="m_etab" placeholder="Ex. : Lycée de Foundiougne"></div>
-    <div class="w"><label for="m_instr">Niveau d'instruction</label><select id="m_instr" required></select></div>
     <div class="w" id="secRow"><label for="m_section">Section</label><select id="m_section" required></select></div>
   </div>
   <datalist id="profs"><option>Commerçant(e)</option><option>Agriculteur / Agricultrice</option><option>Pêcheur</option><option>Élève</option><option>Étudiant(e)</option><option>Élève ingénieur</option><option>Enseignant(e)</option><option>Ménagère</option><option>Artisan</option><option>Chauffeur</option><option>Fonctionnaire</option><option>Sans emploi</option></datalist>
@@ -185,15 +185,18 @@ const CLASSES=[
   ["Secondaire",[["2nde"],["1ère"],["Terminale","BAC"]],"Secondaire"],
   ["Formation professionnelle",[["CAP 1re année"],["CAP 2e année"],["BT / BEP"],["BTS 1re année"],["BTS 2e année"]],"Formation professionnelle"],
   ["Université",[["Licence 1"],["Licence 2"],["Licence 3"],["Master 1"],["Master 2"],["Doctorat"]],"Supérieur"],
-  ["École d'ingénieurs / polytechnique",[["Classe préparatoire 1re année"],["Classe préparatoire 2e année"],["DUT / DST 1re année"],["DUT / DST 2e année"],["Cycle ingénieur 1re année"],["Cycle ingénieur 2e année"],["Cycle ingénieur 3e année"]],"Supérieur"],
+  ["École d'ingénieurs / polytechnique",[["Ingénieur 1re année (prépa intégrée)"],["Ingénieur 2e année (prépa intégrée)"],["Ingénieur 3e année"],["Ingénieur 4e année"],["Ingénieur 5e année"],["DUT / DST 1re année"],["DUT / DST 2e année"]],"Supérieur"],
   ["Enseignement arabe / coranique",[["Daara"],["Arabe – élémentaire"],["Arabe – moyen"],["Arabe – secondaire"]],"Coranique / Arabe"]];
 const EXAMEN=Object.fromEntries(CLASSES.flatMap(([,l])=>l.filter(c=>c[1]).map(c=>[c[0],c[1]])));
 const NIV_CLASSE=Object.fromEntries(CLASSES.flatMap(([,l,n])=>l.map(c=>[c[0],n])));
 const scolaire=p=>/[ée]l[èe]ve|[ée]tudiant|apprenti|talib[ée]/i.test(p||"");
 const examOf=m=>scolaire(m.profession)&&EXAMEN[m.classe]||"";
-const classeOpts=sel=>`<option value="">—</option>`+CLASSES.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([c,e])=>`<option value="${esc(c)}"${c===sel?" selected":""}>${esc(c)}${e?" — examen : "+esc(e):""}</option>`).join("")}</optgroup>`).join("")+(sel&&!NIV_CLASSE[sel]?`<option selected>${esc(sel)}</option>`:"");
-function toggleClasse(){const on=scolaire($("m_prof").value);$("classeRow").hidden=!on;$("etabRow").hidden=!on;$("m_classe").required=on;
-  const e=on&&EXAMEN[$("m_classe").value];$("classeHint").textContent=e?"Classe d'examen : "+e+". Ce membre figurera dans la liste des candidats.":on?"Choisissez la classe (ou l'année d'études).":""}
+const classeOpts=(sel,niv)=>`<option value="">—</option>`+CLASSES.filter(g=>g[2]===niv).map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([c,e])=>`<option value="${esc(c)}"${c===sel?" selected":""}>${esc(c)}${e?" — examen : "+esc(e):""}</option>`).join("")}</optgroup>`).join("")+(sel&&!NIV_CLASSE[sel]?`<option selected>${esc(sel)}</option>`:"");
+function majClasses(){const s=$("m_classe"),v=s.value,niv=$("m_instr").value;s.innerHTML=classeOpts(NIV_CLASSE[v]===niv?v:"",niv);toggleClasse()}
+function toggleClasse(){const on=scolaire($("m_prof").value),niv=$("m_instr").value,a=CLASSES.some(g=>g[2]===niv);
+  $("classeRow").hidden=!on;$("etabRow").hidden=!on;$("m_classe").required=on&&a;$("m_classe").disabled=on&&!a;
+  const e=on&&EXAMEN[$("m_classe").value];
+  $("classeHint").textContent=e?"Classe d'examen : "+e+". Ce membre figurera dans la liste des candidats.":!on?"":!niv?"Choisissez d'abord le niveau d'instruction : les classes correspondantes s'afficheront.":!a?"Aucune classe à préciser pour ce niveau d'instruction.":"Choisissez la classe (ou l'année d'études)."}
 const MODES=["Espèces","Wave","Orange Money","Free Money","Virement / chèque"];
 const QA="Quota annuel",MJ="Engagement MJ",AUTRE="Autre";
 // Année de cotisation : elle change le lendemain du Gamou (Mawlid, 12 Rabi' al-awwal).
@@ -590,7 +593,7 @@ function openMemForm(m){
   $("m_section").innerHTML=(adm?`<option value="">—</option>`:"")+SEC_NAMES.map(s=>`<option>${esc(s)}</option>`).join("");
   $("secRow").hidden=!adm;$("m_section").required=adm;
   const fl=postes();if(m&&m.fonction&&!fl.includes(m.fonction))fl.push(m.fonction);
-  $("m_fonction").innerHTML=opts(["",...fl],m?m.fonction:"");$("m_instr").innerHTML=opts(NIVEAUX,m?m.instruction:"");$("m_classe").innerHTML=classeOpts(m?m.classe:"");
+  $("m_fonction").innerHTML=opts(["",...fl],m?m.fonction:"");$("m_instr").innerHTML=opts(NIVEAUX,m?m.instruction:"");$("m_classe").innerHTML=classeOpts(m?m.classe:"",m?m.instruction:"");
   const set=(id,v)=>{$(id).value=v??""};
   set("m_prenom",m&&m.prenom);set("m_nom",m&&m.nom);set("m_tel",m&&m.telephone);set("m_quartier",m&&m.quartier);
   document.querySelectorAll('input[name=sexe]').forEach(r=>r.checked=!!m&&r.value===m.sexe);
@@ -795,7 +798,7 @@ document.addEventListener("change",ev=>{const t=ev.target;
   if(t.id==="fyear"){S.year=t.value;render()}
   if(t.id==="vyear"){S.year=t.value;openView(S.viewKey);render()}
   if(t.name==="ptype")payTypeChanged();
-  if(t.id==="m_classe"){toggleClasse();const n=NIV_CLASSE[t.value];if(n&&!$("m_instr").value)$("m_instr").value=n}
+  if(t.id==="m_classe")toggleClasse();if(t.id==="m_instr")majClasses();
   if(t.id==="fscol"){S.fscol=t.value;S.lim=200;render()}});
 const pwOk=(f,a,b)=>{if(a.length<8){formErr(f,"Le mot de passe doit faire au moins 8 caractères.");return false}if(a!==b){formErr(f,"Les deux mots de passe ne sont pas identiques.");return false}return true};
 document.addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector(".btn.p");if(btn)btn.disabled=true;formErr(f,"");
