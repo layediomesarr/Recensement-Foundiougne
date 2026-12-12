@@ -123,7 +123,7 @@ details.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex
     <div class="w"><label for="m_instr">Niveau d'instruction</label><select id="m_instr" required></select></div>
     <div class="w" id="secRow"><label for="m_section">Section</label><select id="m_section" required></select></div>
   </div>
-  <datalist id="profs"><option>Commerçant(e)</option><option>Agriculteur / Agricultrice</option><option>Pêcheur</option><option>Élève</option><option>Étudiant(e)</option><option>Enseignant(e)</option><option>Ménagère</option><option>Artisan</option><option>Chauffeur</option><option>Fonctionnaire</option><option>Sans emploi</option></datalist>
+  <datalist id="profs"><option>Commerçant(e)</option><option>Agriculteur / Agricultrice</option><option>Pêcheur</option><option>Élève</option><option>Étudiant(e)</option><option>Élève ingénieur</option><option>Enseignant(e)</option><option>Ménagère</option><option>Artisan</option><option>Chauffeur</option><option>Fonctionnaire</option><option>Sans emploi</option></datalist>
   <details class="more" id="moreBox"><summary>Plus d'informations (facultatif)</summary><div class="grid" style="margin-top:10px">
     <div><label for="m_naissance">Date de naissance</label><input id="m_naissance" type="date"></div>
     <div><label for="m_lieu">Lieu de naissance</label><input id="m_lieu"></div>
@@ -185,6 +185,7 @@ const CLASSES=[
   ["Secondaire",[["2nde"],["1ère"],["Terminale","BAC"]],"Secondaire"],
   ["Formation professionnelle",[["CAP 1re année"],["CAP 2e année"],["BT / BEP"],["BTS 1re année"],["BTS 2e année"]],"Formation professionnelle"],
   ["Université",[["Licence 1"],["Licence 2"],["Licence 3"],["Master 1"],["Master 2"],["Doctorat"]],"Supérieur"],
+  ["École d'ingénieurs / polytechnique",[["Classe préparatoire 1re année"],["Classe préparatoire 2e année"],["DUT / DST 1re année"],["DUT / DST 2e année"],["Cycle ingénieur 1re année"],["Cycle ingénieur 2e année"],["Cycle ingénieur 3e année"]],"Supérieur"],
   ["Enseignement arabe / coranique",[["Daara"],["Arabe – élémentaire"],["Arabe – moyen"],["Arabe – secondaire"]],"Coranique / Arabe"]];
 const EXAMEN=Object.fromEntries(CLASSES.flatMap(([,l])=>l.filter(c=>c[1]).map(c=>[c[0],c[1]])));
 const NIV_CLASSE=Object.fromEntries(CLASSES.flatMap(([,l,n])=>l.map(c=>[c[0],n])));
