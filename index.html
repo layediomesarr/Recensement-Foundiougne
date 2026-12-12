@@ -196,7 +196,16 @@ function toggleClasse(){const on=scolaire($("m_prof").value);$("classeRow").hidd
   const e=on&&EXAMEN[$("m_classe").value];$("classeHint").textContent=e?"Classe d'examen : "+e+". Ce membre figurera dans la liste des candidats.":on?"Choisissez la classe (ou l'année d'études).":""}
 const MODES=["Espèces","Wave","Orange Money","Free Money","Virement / chèque"];
 const QA="Quota annuel",MJ="Engagement MJ",AUTRE="Autre";
-const NOW_Y=new Date().getFullYear();
+// Année de cotisation : elle change le lendemain du Gamou (Mawlid, 12 Rabi' al-awwal).
+// Avant le Gamou de l'année Y on cotise pour Y ; à partir du lendemain, pour Y+1.
+const GAMOU_CONNU={2024:"2024-09-15",2025:"2025-09-04",2026:"2026-08-25",2027:"2027-08-14",2028:"2028-08-03",2029:"2029-07-24",2030:"2030-07-13",2031:"2031-07-02",2032:"2032-06-20"};
+function gamou(y){
+  try{const fm=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{month:"numeric",day:"numeric",timeZone:"UTC"});
+    for(let d=Date.UTC(y,0,1);new Date(d).getUTCFullYear()===y;d+=864e5){const p=Object.fromEntries(fm.formatToParts(new Date(d)).map(x=>[x.type,x.value]));if(p.month==="3"&&p.day==="12")return new Date(d).toISOString().slice(0,10)}}catch(_){}
+  return GAMOU_CONNU[y]||y+"-08-01";
+}
+const anneeCotisation=(d=new Date())=>{const y=d.getFullYear(),j=y+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return j>gamou(y)?y+1:y};
+const NOW_Y=anneeCotisation();
 const S={db:null,user:null,dl:null,me:null,myName:"",owner:false,mode:"loading",agent:null,demande:null,agents:new Map(),demandes:new Map(),members:new Map(),pays:new Map(),reg:{},names:{},subs:new Map(),tab:"bord",q:"",fsec:"",fstat:"",year:String(NOW_Y),lim:200,edit:null,payFor:null,receipt:null,readonly:false,loadErr:"",numFn:null,profils:new Map(),myProfil:null,pickFor:"pay",bsec:"",posteFor:null,agentOpen:null,viewKey:null,prof:null,email:"",auth:"in",authMsg:"",recovery:false,editReq:false,anciens:new Map(),asub:"agents",ch:null,pending:false};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -414,7 +423,7 @@ function boardView(){
     if(m.sexe==="Masculin")h++;if(m.sexe==="Féminin")f++;s.n++;
     const a=quotaOf(m,y),b=sumY(ix,k,"qa",y),c=sumY(ix,k,"mj",y),d=sumY(ix,k,"au",y);qd+=a;qv+=b;mp+=mjOf(m,y);mv+=c;av+=d;s.qd+=a;s.qv+=b;s.mv+=c;s.av+=d}
   const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
-  let out=`<div class="bar"><span class="mute" style="flex:1">Chiffres des cotisations pour l'année (l'année en cours est choisie automatiquement)</span>${yearSel()}</div>
+  let out=`<div class="bar"><span class="mute" style="flex:1">Année de cotisation (elle passe à l'année suivante le lendemain du Gamou)</span>${yearSel()}</div>
   <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${ms.filter(m=>scolaire(m.profession)).length}</b><span>élèves et étudiants</span></div><div class="kpi"><b>${ms.filter(m=>examOf(m)).length}</b><span>en classe d'examen</span></div></div>
   <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
   out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota dû</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
@@ -542,13 +551,13 @@ const dayOf=iso=>{if(!iso)return"";const d=new Date(iso);return d.getFullYear()+
 const kv=o=>Object.entries(o).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${esc(money(v))}</td></tr>`).join("")||`<tr><td class="mute">Rien pour l'instant</td><td></td></tr>`;
 function compteView(){
   const a=S.agent||{},st=agentStats(S.me),nom=S.myName;
-  return`<div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${st.h} / ${st.f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${esc(money(st.totD))}</b><span>encaissé aujourd'hui</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé en ${NOW_Y}</span></div></div>
+  return`<div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${st.h} / ${st.f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${esc(money(st.totD))}</b><span>encaissé aujourd'hui</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé pour ${NOW_Y}</span></div></div>
   <div class="grid" style="align-items:start"><div class="card" style="max-width:none"><h2 style="margin-top:0">Mes informations</h2>
    <p><span class="mute">Section</span><br><b>${esc(a.section)}</b></p><p><span class="mute">E-mail de connexion</span><br><b>${esc(S.email)}</b></p><p><span class="mute">Agent autorisé depuis</span><br><b>${esc(when(a.depuis)||"—")}</b></p>
    <form id="fProf" class="f"><label for="pr_nom">Mon prénom et nom</label><input id="pr_nom" value="${esc(nom)}" required><div style="height:12px"></div><label for="pr_tel">Mon téléphone</label><input id="pr_tel" type="tel" value="${esc(a.telephone||"")}">
    <div class="acts"><button class="btn p">Enregistrer</button></div></form>
    <p class="mute">Pour changer de section, demandez au responsable.</p>${pwdForm()}</div>
-  <div><h2 style="margin-top:0">Mes encaissements ${NOW_Y}</h2><table><tbody>${kv(st.byT)}</tbody></table><h2>Par mode de paiement</h2><table><tbody>${kv(st.byM)}</tbody></table>
+  <div><h2 style="margin-top:0">Mes encaissements · cotisation ${NOW_Y}</h2><table><tbody>${kv(st.byT)}</tbody></table><h2>Par mode de paiement</h2><table><tbody>${kv(st.byM)}</tbody></table>
    <p class="mute">Cet argent doit être remis au trésorier. Le responsable voit le même total.</p></div></div>`;
 }
 
@@ -641,7 +650,7 @@ function openPay(key){
   $("payTypes").innerHTML=types.map((t,i)=>`<label><input type="radio" name="ptype" value="${esc(t)}"${i===0?" checked":""}><span>${esc(t)}</span></label>`).join("");
   $("p_mode").innerHTML=opts(MODES,"Espèces");
   $("p_montant").value="";$("p_note").value="";$("p_prec").value="";$("p_quota").value="";
-  $("payWhen").textContent="Date et heure enregistrées automatiquement : "+dmy(today())+" à "+hhmm()+" · année "+NOW_Y+".";
+  $("payWhen").textContent="Date et heure enregistrées automatiquement : "+dmy(today())+" à "+hhmm()+" · année de cotisation "+NOW_Y+".";
   payTypeChanged();$("dPay").showModal();$("p_montant").focus();
 }
 function payTypeChanged(){
@@ -660,7 +669,7 @@ async function savePay(){
   if(type===AUTRE&&!prec){toast("Précisez pour quoi est ce versement.");return}
   const qv=Math.round(+$("p_quota").value||0),qy=String(NOW_Y);
   if(type===QA&&qv>0&&!quotaOf(m,qy)){if(!await write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[qy]:qv}})))return;m.quotas={...(m.quotas||{}),[qy]:qv}}
-  const r=await write(()=>sb.from("paiements").insert({membre_id:m._id,type,precision:type===AUTRE?prec:"",montant,mode:$("p_mode").value,note:$("p_note").value.trim()}).select().single(),"Versement enregistré.");
+  const r=await write(()=>sb.from("paiements").insert({membre_id:m._id,annee:NOW_Y,type,precision:type===AUTRE?prec:"",montant,mode:$("p_mode").value,note:$("p_note").value.trim()}).select().single(),"Versement enregistré.");
   if(r&&r.id){$("dPay").close();if($("dView").open)$("dView").close();S.viewKey=null;S.agentOpen=null;showReceipt(payFromRow(r,m._uid))}
 }
 
