@@ -143,6 +143,7 @@ details.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex
   <div class="dh"><h3>Enregistrer un versement</h3><button type="button" class="btn" data-close>Fermer</button></div>
   <div class="db"><p id="payWho" style="margin-top:0;font-weight:700"></p><div class="grid">
     <div class="w"><span class="lab">Type de versement</span><div class="seg" id="payTypes"></div></div>
+    <div class="w" id="qRow" hidden><label for="p_quota" id="qLab">Quota annuel de ce membre (FCFA)</label><input id="p_quota" type="number" min="0" step="1" inputmode="numeric" placeholder="Montant qu'il doit verser dans l'année"></div>
     <div class="w" id="precRow" hidden><label for="p_prec">Préciser (pour quoi ?)</label><input id="p_prec"></div>
     <div><label for="p_montant">Montant versé (FCFA)</label><input id="p_montant" type="number" min="1" step="1" required inputmode="numeric"></div>
     <div><label for="p_mode">Mode de paiement</label><select id="p_mode"></select></div>
@@ -178,7 +179,7 @@ const NIVEAUX=["","Aucun","Coranique / Arabe","Primaire","Secondaire","Supérieu
 const MODES=["Espèces","Wave","Orange Money","Free Money","Virement / chèque"];
 const QA="Quota annuel",MJ="Engagement MJ",AUTRE="Autre";
 const NOW_Y=new Date().getFullYear();
-const S={db:null,user:null,dl:null,me:null,myName:"",owner:false,mode:"loading",agent:null,demande:null,agents:new Map(),demandes:new Map(),members:new Map(),pays:new Map(),reg:{},names:{},subs:new Map(),tab:"bord",q:"",fsec:"",fstat:"",year:String(NOW_Y),lim:200,edit:null,payFor:null,receipt:null,readonly:false,loadErr:"",numFn:null,profils:new Map(),myProfil:null,pickFor:"pay",bsec:"",posteFor:null,agentOpen:null,viewKey:null,prof:null,email:"",auth:"in",authMsg:"",recovery:false,editReq:false,anciens:new Map(),asub:"agents",ch:null,pending:false,annules:[],fichesAnnulees:[]};
+const S={db:null,user:null,dl:null,me:null,myName:"",owner:false,mode:"loading",agent:null,demande:null,agents:new Map(),demandes:new Map(),members:new Map(),pays:new Map(),reg:{},names:{},subs:new Map(),tab:"bord",q:"",fsec:"",fstat:"",year:String(NOW_Y),lim:200,edit:null,payFor:null,receipt:null,readonly:false,loadErr:"",numFn:null,profils:new Map(),myProfil:null,pickFor:"pay",bsec:"",posteFor:null,agentOpen:null,viewKey:null,prof:null,email:"",auth:"in",authMsg:"",recovery:false,editReq:false,anciens:new Map(),asub:"agents",ch:null,pending:false};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("fr-FR");
@@ -192,14 +193,14 @@ const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTi
 const fullName=m=>((m.prenom||"")+" "+(m.nom||"")).trim();
 const nameOf=uid=>uid===S.me?"Vous":((S.agents.get(uid)||{}).nomComplet||S.names[uid]||(S.profils.get(uid)||{}).nomComplet||(S.demandes.get(uid)||{}).nomComplet||"Agent "+String(uid).slice(-4));
 const opts=(arr,sel)=>arr.map(v=>`<option value="${esc(v)}"${String(v)===String(sel)?" selected":""}>${esc(v||"—")}</option>`).join("");
-const years=()=>{const a=[];for(let y=NOW_Y+1;y>=2024;y--)a.push(String(y));return a};
+const DEBUT=2026;
+const years=()=>{const a=[];for(let y=Math.max(NOW_Y,DEBUT);y>=DEBUT;y--)a.push(String(y));return a};
 const ptype=p=>p.type||QA;
 const pyear=p=>String(p.annee||String(p.date||"").slice(0,4)||NOW_Y);
 const postes=()=>Array.isArray(S.reg.postes)&&S.reg.postes.length?["Membre",...S.reg.postes.filter(x=>x&&x!=="Membre")]:[...FONCTIONS];
 const rang=p=>{const l=postes(),i=l.indexOf(p);return i<0?99:i===0?l.length:i};
 const extraTypes=()=>Array.isArray(S.reg.types)?S.reg.types.filter(Boolean):[];
-const quotaDefault=y=>+((S.reg.quotas||{})[y])||0;
-const quotaOf=(m,y)=>{const q=(m.quotas||{})[y];return q!=null&&q!==""?+q:quotaDefault(y)};
+const quotaOf=(m,y)=>+((m.quotas||{})[y])||0;
 const mjOf=(m,y)=>+((m.mj||{})[y])||0;
 
 function enLettres(n){n=Math.round(Math.abs(+n||0));if(!n)return"zéro";
@@ -249,10 +250,7 @@ function loadAll(){
       S.prof=prof;S.myName=(prof&&prof.nom_complet)||"";
       const isAdmin=!!prof&&prof.role==="admin"&&prof.statut==="actif",isAgent=!!prof&&prof.role==="agent"&&prof.statut==="actif"&&!!prof.section;
       const mode=isAdmin?"admin":isAgent?"agent":"attente";
-      if(mode!==S.mode){
-        // Accès suspendu, retiré ou changé en cours de session : on ferme tout ce qui affichait des données.
-        if(S.mode!=="loading"){document.querySelectorAll("dialog[open]").forEach(d=>d.close());S.viewKey=null;S.agentOpen=null;S.payFor=null;S.edit=null}
-        S.mode=mode;S.tab=isAdmin?"bord":"membres"}
+      if(mode!==S.mode){S.mode=mode;S.tab=isAdmin?"bord":"membres"}
       S.agent=prof?agentFromProf(prof):null;S.myProfil={nomComplet:S.myName,telephone:(prof&&prof.telephone)||""};
       const rg=await sb.from("reglages").select("*").eq("id",1).maybeSingle();S.reg=rg.data||{};
       if(isAdmin){
@@ -266,14 +264,11 @@ function loadAll(){
       if(isAdmin||isAgent){
         const[mr,pr]=await Promise.all([fetchAll("membres"),fetchAll("paiements")]);
         if(me!==S.me)return;
-        const owner=new Map(mr.map(r=>[r.id,r.cree_par])),fiches=new Map(mr.map(r=>[r.id,memFromRow(r)]));
-        // Fiches et versements annulés : gardés dans la base (traçabilité), exclus des listes et des totaux.
-        S.members=new Map(mr.filter(r=>r.statut!=="annule").map(r=>{const m=fiches.get(r.id);return[m._uid+"|"+m._id,m]}));
-        S.pays=new Map(pr.filter(r=>r.statut!=="annule").map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
-        S.annules=pr.filter(r=>r.statut==="annule").map(r=>({...payFromRow(r,owner.get(r.membre_id)),fiche:fiches.get(r.membre_id),annulePar:r.annule_par,annuleLe:r.annule_le})).sort((a,b)=>(b.annuleLe||"").localeCompare(a.annuleLe||""));
-        S.fichesAnnulees=mr.filter(r=>r.statut==="annule").map(r=>({...fiches.get(r.id),annulePar:r.annule_par,annuleLe:r.annule_le})).sort((a,b)=>(b.annuleLe||"").localeCompare(a.annuleLe||""));
-        if(!isAdmin)fetchNames([...new Set([...pr.map(r=>r.enregistre_par),...mr.map(r=>r.modifie_par),...pr.map(r=>r.annule_par),...mr.map(r=>r.annule_par)])]);
-      }else{S.members=new Map();S.pays=new Map();S.annules=[];S.fichesAnnulees=[]}
+        const owner=new Map(mr.map(r=>[r.id,r.cree_par]));
+        S.members=new Map(mr.map(r=>{const m=memFromRow(r);return[m._uid+"|"+m._id,m]}));
+        S.pays=new Map(pr.map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
+        if(!isAdmin)fetchNames([...new Set([...pr.map(r=>r.enregistre_par),...mr.map(r=>r.modifie_par)])]);
+      }else{S.members=new Map();S.pays=new Map()}
       S.loadErr="";
     }catch(e){S.loadErr="Les données n'ont pas pu être chargées ("+((e&&(e.message||e.code))||"erreur")+"). Vérifiez la connexion internet.";}
     finally{loading=null}
@@ -302,8 +297,7 @@ async function write(fn,okMsg){
     if(okMsg)toast(okMsg);reload();return(r&&r.data)||true;
   }catch(e){
     const c=e&&e.code,msg=String((e&&e.message)||"");
-    // P0001 : règle de gestion refusée par le serveur (message en français écrit dans schema.sql).
-    toast(c==="P0001"&&msg?msg:c==="42501"||/row-level security|permission denied/i.test(msg)?"Enregistrement refusé : votre compte n'a pas le droit de faire cette action.":/jwt|expired/i.test(msg)?"Votre session a expiré : reconnectez-vous.":c==="23505"?"Doublon détecté, réessayez.":c==="23514"||c==="23502"?"Une information obligatoire manque ou n'est pas valable.":"Échec de l'enregistrement, vérifiez la connexion et réessayez.");
+    toast(c==="42501"||/row-level security|permission denied/i.test(msg)?"Enregistrement refusé : votre compte n'a pas le droit de faire cette action.":/jwt|expired/i.test(msg)?"Votre session a expiré : reconnectez-vous.":c==="23505"?"Doublon détecté, réessayez.":c==="23514"||c==="23502"?"Une information obligatoire manque ou n'est pas valable.":"Échec de l'enregistrement, vérifiez la connexion et réessayez.");
     return false;
   }
 }
@@ -313,7 +307,7 @@ function setUser(session){
   const u=session&&session.user,uid=u?u.id:null;
   S.email=u?u.email||"":"";
   if(uid===S.me){if(!uid&&S.mode==="loading"){S.mode="login";render()}return}
-  S.me=uid;S.names={};S.members=new Map();S.pays=new Map();S.annules=[];S.fichesAnnulees=[];S.agents=new Map();S.demandes=new Map();S.anciens=new Map();S.prof=null;S.agent=null;S.agentOpen=null;S.viewKey=null;S.editReq=false;S.loadErr="";
+  S.me=uid;S.names={};S.members=new Map();S.pays=new Map();S.agents=new Map();S.demandes=new Map();S.anciens=new Map();S.prof=null;S.agent=null;S.agentOpen=null;S.viewKey=null;S.editReq=false;S.loadErr="";
   document.querySelectorAll("dialog[open]").forEach(d=>d.close());
   if(S.ch){sb.removeChannel(S.ch);S.ch=null}
   S.auth="in";
@@ -379,11 +373,11 @@ function loginView(){
 function recoveryView(){return`<div class="card f"><h2 style="margin-top:0">Choisir un nouveau mot de passe</h2><form id="fNewPwd"><label for="rp1">Nouveau mot de passe (8 caractères minimum)</label><input id="rp1" type="password" minlength="8" required autocomplete="new-password"><div style="height:14px"></div><label for="rp2">Confirmer le mot de passe</label><input id="rp2" type="password" minlength="8" required autocomplete="new-password"><div class="acts"><button class="btn p big">Enregistrer le mot de passe</button></div></form></div>`}
 const pwdForm=()=>`<form id="fPwd" class="f"><h2>Changer mon mot de passe</h2><div class="grid"><div><label for="np1">Nouveau mot de passe</label><input id="np1" type="password" minlength="8" required autocomplete="new-password"></div><div><label for="np2">Confirmer</label><input id="np2" type="password" minlength="8" required autocomplete="new-password"></div></div><div class="acts"><button class="btn p">Changer le mot de passe</button></div></form>`;
 
-const yearSel=()=>`<select id="fyear" aria-label="Année">${opts(years(),S.year)}</select>`;
+const yearSel=(id="fyear")=>years().length>1?`<select id="${id}" aria-label="Année">${opts(years(),S.year)}</select>`:`<span class="tag n">Année ${esc(S.year)}</span>`;
 function waitView(){
   const p=S.prof,card=(t,x)=>`<div class="card"><h2 style="margin-top:0">${t}</h2><p>${x}</p></div>`;
   if(!p)return card("Compte sans profil","Votre compte existe mais son profil est introuvable dans la base. Le responsable doit vérifier que le script <b>schema.sql</b> a bien été exécuté dans Supabase.");
-  if(p.statut==="suspendu")return card("Accès suspendu","Le responsable a suspendu votre accès au registre : vous ne pouvez plus consulter ni saisir de membres ou de versements. Vos saisies restent conservées. Contactez-le si c'est une erreur.");
+  if(p.statut==="suspendu")return card("Accès suspendu","Le responsable a suspendu votre accès au registre. Contactez-le si c'est une erreur.");
   if(p.statut==="refuse")return card("Demande refusée","Le responsable n'a pas accepté votre demande d'accès. Contactez-le si c'est une erreur.");
   if(p.statut==="retire")return card("Accès retiré","Votre accès au registre a été retiré par le responsable.");
   if(p.statut==="actif")return card("Section à attribuer","Votre compte est autorisé, mais aucune section ne vous est encore attribuée. Le responsable doit choisir votre section.");
@@ -402,15 +396,14 @@ function boardView(){
     if(m.sexe==="Masculin")h++;if(m.sexe==="Féminin")f++;s.n++;
     const a=quotaOf(m,y),b=sumY(ix,k,"qa",y),c=sumY(ix,k,"mj",y),d=sumY(ix,k,"au",y);qd+=a;qv+=b;mp+=mjOf(m,y);mv+=c;av+=d;s.qd+=a;s.qv+=b;s.mv+=c;s.av+=d}
   const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
-  let out=`<div class="bar"><span class="mute" style="flex:1">Chiffres des cotisations pour l'année</span>${yearSel()}</div>
+  let out=`<div class="bar"><span class="mute" style="flex:1">Chiffres des cotisations pour l'année (l'année en cours est choisie automatiquement)</span>${yearSel()}</div>
   <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div></div>
   <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
   out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota dû</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
   for(const[k,s]of Object.entries(per)){const q=s.qd?Math.min(100,Math.round(s.qv/s.qd*100)):0;out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${s.n}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
   out+=`</tbody></table></div>`;
-  if(!quotaDefault(y))out+=`<p class="note" style="margin-top:14px">Aucun quota annuel n'est fixé pour ${esc(y)}. Fixez-le dans « Administration › Paramètres ».</p>`;
-  const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,10);
-  out+=`<h2>Dernières saisies</h2>`+(act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`);
+  const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid,mine:(m.creePar||m._uid)===S.me})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid,mine:(p.enregistrePar||p._uid)===S.me}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,10);
+  out+=`<h2>Dernières saisies</h2>`+(act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.mine?a.txt.replace(/^a /,"avez "):a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`);
   return out;
 }
 function membersView(){
@@ -435,11 +428,11 @@ function cotisView(){
   if(S.fstat)ps=ps.filter(p=>S.fstat===AUTRE?![QA,MJ].includes(ptype(p)):ptype(p)===S.fstat);
   ps=ps.filter(p=>pyear(p)===S.year).sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));
   const tot=ps.reduce((s,p)=>s+(+p.montant||0),0);
-  let out=`<div class="hero"><button class="btn p big" data-act="newPay">+ Enregistrer un versement</button>${adm?"":`<span class="mute">Un versement enregistré ne peut être ni modifié ni effacé. En cas d'erreur, demandez au responsable de l'annuler.</span>`}</div>
-  <div class="bar"><select id="fstat" aria-label="Type"><option value="">Tous les types</option>${[QA,MJ,AUTRE].map(t=>`<option value="${esc(t)}"${S.fstat===t?" selected":""}>${esc(t===AUTRE?"Autres":t)}</option>`).join("")}</select>${adm?yearSel():""}<span class="mute" style="flex:1">${ps.length} versement${ps.length>1?"s":""} · ${esc(money(tot))}</span>${adm?`<button class="btn" data-act="csvP">Exporter (CSV)</button>`:""}</div>`;
+  let out=`<div class="hero"><button class="btn p big" data-act="newPay">+ Enregistrer un versement</button></div>
+  <div class="bar"><select id="fstat" aria-label="Type"><option value="">Tous les types</option>${[QA,MJ,AUTRE].map(t=>`<option value="${esc(t)}"${S.fstat===t?" selected":""}>${esc(t===AUTRE?"Autres":t)}</option>`).join("")}</select>${yearSel()}<span class="mute" style="flex:1">${ps.length} versement${ps.length>1?"s":""} · ${esc(money(tot))}</span>${adm?`<button class="btn" data-act="csvP">Exporter (CSV)</button>`:""}</div>`;
   if(!ps.length)return out+`<div class="empty">Aucun versement pour ${esc(S.year)}.</div>`;
   out+=`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Membre</th><th>Type</th><th class="r">Montant</th>${adm?"<th>Section</th><th>Encaissé par</th>":""}<th></th></tr></thead><tbody>`;
-  out+=ps.slice(0,S.lim).map(p=>{const m=S.members.get(p._uid+"|"+p.membre)||{};return`<tr><td>${esc(dmy(p.date))}<br><span class="mute">${esc(p.recu)}</span></td><td>${esc(fullName(m)||"Fiche introuvable")}</td><td>${esc(ptype(p))}${p.precision?`<br><span class="mute">${esc(p.precision)}</span>`:""}</td><td class="r">${esc(money(p.montant))}<br><span class="mute">${esc(p.mode)}</span></td>${adm?`<td>${esc(p.section||m.section)}</td><td>${esc(nameOf(p.enregistrePar||p._uid))}</td>`:""}<td><button class="btn" data-rec="${esc(p._uid+"|"+p._id)}">Reçu</button>${adm?` <button class="btn d" data-delp="${esc(p._uid+"|"+p._id)}">Annuler</button>`:""}</td></tr>`}).join("");
+  out+=ps.slice(0,S.lim).map(p=>{const m=S.members.get(p._uid+"|"+p.membre)||{};return`<tr><td>${esc(dmy(p.date))}<br><span class="mute">${esc(p.recu)}</span></td><td>${esc(fullName(m)||"Membre supprimé")}</td><td>${esc(ptype(p))}${p.precision?`<br><span class="mute">${esc(p.precision)}</span>`:""}</td><td class="r">${esc(money(p.montant))}<br><span class="mute">${esc(p.mode)}</span></td>${adm?`<td>${esc(p.section||m.section)}</td><td>${esc(nameOf(p.enregistrePar||p._uid))}</td>`:""}<td><button class="btn" data-rec="${esc(p._uid+"|"+p._id)}">Reçu</button>${adm?` <button class="btn d" data-delp="${esc(p._uid+"|"+p._id)}">Annuler</button>`:""}</td></tr>`}).join("");
   return out+`</tbody></table></div>`;
 }
 function agentsView(){
@@ -452,7 +445,7 @@ function agentsView(){
     out+=`<div class="scroll"><table class="stack"><thead><tr><th>Agent</th><th>Section</th><th class="r">Membres recensés</th><th class="r">Encaissé</th><th>Statut</th><th></th></tr></thead><tbody>`;
     out+=ag.map(([id,a])=>{const n=[...S.members.values()].filter(m=>m._uid===id).length,v=[...S.pays.values()].filter(p=>p.enregistrePar===id).reduce((s,p)=>s+(+p.montant||0),0);
       return`<tr><td><b>${esc(nameOf(id))}</b><br><span class="mute">${esc([a.email,a.telephone].filter(Boolean).join(" · "))}</span></td><td>${esc(a.section)}</td><td class="r">${n}</td><td class="r">${esc(money(v))}</td><td>${a.actif?`<span class="tag">Actif</span>`:`<span class="tag o">Suspendu</span>`}</td><td><button class="btn p" data-agent="${esc(id)}">Gérer</button></td></tr>`}).join("");
-    out+=`</tbody></table></div><p class="mute">Un agent suspendu ou retiré ne peut plus rien voir ni saisir (la base lui refuse même la lecture). Ses saisies restent dans le registre. Un agent ne peut ni fixer un quota, ni annuler une fiche ou un versement : c'est réservé au responsable.</p>`;
+    out+=`</tbody></table></div><p class="mute">Un agent suspendu ou retiré ne peut plus rien voir ni saisir. Ses saisies restent dans le registre.</p>`;
   }
   const old=[...S.anciens.entries()];
   if(old.length)out+=`<h2>Comptes refusés ou retirés</h2><div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th>Statut</th><th></th></tr></thead><tbody>${old.map(([id,a])=>`<tr><td><b>${esc(a.nomComplet||"Sans nom")}</b><br><span class="mute">${esc(a.email)}</span></td><td><span class="tag n">${a.statut==="refuse"?"Refusé":"Retiré"}</span></td><td><button class="btn" data-reactivate="${esc(id)}">Remettre en demande</button></td></tr>`).join("")}</tbody></table></div>`;
@@ -461,11 +454,8 @@ function agentsView(){
 
 function regView(){
   const y=S.year,types=extraTypes();
-  return`<div class="card f" style="max-width:640px"><h2 style="margin-top:0">Quota annuel</h2><p class="mute">Montant que chaque membre doit verser dans l'année. Il s'applique à tous les membres ; vous pouvez le changer pour un membre précis depuis sa fiche.</p>
-  <form id="fReg"><div class="grid"><div><label for="g_year">Année</label><select id="g_year">${opts(years(),y)}</select></div>
-  <div><label for="g_quota">Quota annuel (FCFA)</label><input id="g_quota" type="number" min="0" step="1" inputmode="numeric" value="${quotaDefault(y)||""}"></div></div>
-  <div class="acts"><button class="btn p">Enregistrer le quota</button></div></form>
-  <h2>Autres types de versement</h2><p class="mute">Les engagements personnels en plus du quota annuel et de l'engagement MJ (par exemple une collecte pour un événement). Un type par ligne. Ils apparaîtront comme choix lors d'un versement, à côté de « Autre ».</p>
+  return`<div class="card f" style="max-width:640px"><p class="mute" style="margin-top:0">Le quota annuel n'est pas fixé ici : chaque membre a son propre quota, noté sur sa fiche ou au moment de son premier versement.</p>
+  <h2 style="margin-top:0">Autres types de versement</h2><p class="mute">Les engagements personnels en plus du quota annuel et de l'engagement MJ (par exemple une collecte pour un événement). Un type par ligne. Ils apparaîtront comme choix lors d'un versement, à côté de « Autre ».</p>
   <form id="fTypes"><label for="g_types">Types</label><textarea id="g_types" rows="5">${esc(types.join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les types</button></div></form>
   <h2>Postes des bureaux</h2><p class="mute">Liste des fonctions proposées au recensement et dans les bureaux (section, localité, conseil), dans l'ordre d'affichage. Un poste par ligne. « Membre » est toujours proposé en plus.</p>
   <form id="fPostes"><label for="g_postes">Postes</label><textarea id="g_postes" rows="10">${esc(postes().filter(p=>p!=="Membre").join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les postes</button></div></form></div>`;
@@ -473,20 +463,19 @@ function regView(){
 
 /* ---------- administration ---------- */
 function adminView(){
-  const sub=S.asub||"agents",ms=[...S.members.values()],ps=[...S.pays.values()],ag=[...S.agents.values()],fa=S.fichesAnnulees||[],pa=S.annules||[];
-  const subs=[["agents","Agents",S.demandes.size],["param","Paramètres"],["donnees","Données et exports"],["annul","Annulations"],["acces","Accès et sécurité"]];
-  let out=`<div class="kpis"><div class="kpi"><b>${ag.filter(a=>a.actif).length}</b><span>agents actifs${ag.some(a=>!a.actif)?` · ${ag.filter(a=>!a.actif).length} suspendu(s)`:""}</span></div><div class="kpi"><b>${S.demandes.size}</b><span>demande(s) d'accès en attente</span></div><div class="kpi"><b>${ms.length}</b><span>membres dans le registre${fa.length?` · ${fa.length} fiche(s) annulée(s)`:""}</span></div><div class="kpi"><b>${ps.length}</b><span>reçus valides${pa.length?` · ${pa.length} annulé(s)`:""}</span></div></div>
+  const sub=S.asub||"agents",ms=[...S.members.values()],ps=[...S.pays.values()],ag=[...S.agents.values()];
+  const subs=[["agents","Agents",S.demandes.size],["param","Paramètres"],["donnees","Données et exports"],["acces","Accès et sécurité"]];
+  let out=`<div class="kpis"><div class="kpi"><b>${ag.filter(a=>a.actif).length}</b><span>agents actifs${ag.some(a=>!a.actif)?` · ${ag.filter(a=>!a.actif).length} suspendu(s)`:""}</span></div><div class="kpi"><b>${S.demandes.size}</b><span>demande(s) d'accès en attente</span></div><div class="kpi"><b>${ms.length}</b><span>membres dans le registre</span></div><div class="kpi"><b>${ps.length}</b><span>reçus émis</span></div></div>
   <div class="seg" style="margin:18px 0 22px" role="tablist">${subs.map(([k,l,n])=>`<button class="btn" role="tab" data-asub="${k}" aria-selected="${sub===k}" style="${sub===k?"background:var(--r);border-color:var(--r);color:#fff":""}">${esc(l)}${n?` (${n})`:""}</button>`).join("")}</div>`;
   if(sub==="agents")return out+agentsView();
   if(sub==="param")return out+regView();
-  if(sub==="annul")return out+annulView();
-  if(sub==="donnees")return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Exporter le registre</h2><p class="mute">Fichiers CSV qui s'ouvrent dans Excel : tous les membres de toutes les sections, ou tous les versements de toutes les années. Les fiches et versements annulés y figurent aussi, avec la colonne « Statut » et le nom de qui les a annulés.</p>
+  if(sub==="donnees")return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Exporter le registre</h2><p class="mute">Fichiers CSV qui s'ouvrent dans Excel : tous les membres de toutes les sections, ou tous les versements de toutes les années.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvM">Exporter les membres</button><button class="btn p" data-act="csvP">Exporter les versements</button></div>
     <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
     <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
-    <li>Modifier ou annuler la fiche de n'importe quel membre (ouvrir la fiche). Une fiche annulée disparaît des listes mais reste dans la base ; vous pouvez la rétablir dans « Annulations ».</li>
-    <li>Changer le quota annuel d'un membre (vous seul) et noter son engagement MJ (fiche du membre).</li>
-    <li>Annuler un versement enregistré par erreur (onglet Cotisations, bouton « Annuler »). Il reste visible, marqué « Annulé », dans l'export des versements.</li>
+    <li>Modifier ou supprimer la fiche de n'importe quel membre (ouvrir la fiche).</li>
+    <li>Changer le quota annuel d'un membre et noter son engagement MJ (fiche du membre).</li>
+    <li>Annuler un versement enregistré par erreur (onglet Cotisations, bouton « Annuler »).</li>
     <li>Composer les bureaux de la localité et du conseil (onglet Bureaux).</li></ul></div>`;
   return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Donner l'accès à un nouvel agent</h2><ol style="padding-left:20px;margin:0">
     <li>Envoyez-lui l'adresse de l'application : <b>${esc(location.origin)}</b></li>
@@ -494,20 +483,10 @@ function adminView(){
     <li>Ici, dans <b>Agents</b> : vérifiez la section et cliquez sur <b>Autoriser</b>.</li></ol>
     <h2>Retirer un agent</h2><p>Dans <b>Agents › Gérer</b> : <b>Suspendre</b> (temporaire) ou <b>Retirer l'agent</b>. Il ne voit plus rien dès que vous confirmez. Ses saisies restent dans le registre.</p>
     <h2>Mot de passe oublié par un agent</h2><p>Dans <b>Agents › Gérer</b>, bouton <b>Envoyer un lien de mot de passe</b> (il faut que l'envoi d'e-mails soit configuré dans Supabase). Sinon, suivez la procédure du guide d'installation.</p>
-    <h2>Ce que la base garantit</h2><ul style="padding-left:20px;margin:0"><li>Les règles de sécurité sont appliquées par la base Supabase elle-même, pas seulement par l'application.</li><li>Vous seul voyez toutes les sections et tous les agents.</li><li>Un agent ne voit et ne modifie que ses propres saisies, et ne peut ni s'autoriser lui-même ni changer de section.</li><li>Un agent suspendu ou retiré ne lit plus aucun membre ni versement, même en contournant l'application.</li><li>Vous seul fixez le quota d'un membre : un quota envoyé par un agent est ignoré par la base.</li><li>Rien n'est jamais effacé : une fiche ou un versement s'annule, avec le nom de qui l'a annulé et quand. Un versement ne peut pas être modifié.</li><li>L'auteur, la date, l'heure et le numéro de reçu sont fixés par le serveur : ils ne peuvent pas être falsifiés.</li><li>Un compte créé par un inconnu reste « en attente » et ne voit rien tant que vous ne l'avez pas autorisé.</li></ul></div>
+    <h2>Ce que la base garantit</h2><ul style="padding-left:20px;margin:0"><li>Les règles de sécurité sont appliquées par la base Supabase elle-même, pas seulement par l'application.</li><li>Vous seul voyez toutes les sections et tous les agents.</li><li>Un agent ne voit et ne modifie que ses propres saisies, et ne peut ni s'autoriser lui-même ni changer de section.</li><li>L'auteur, la date, l'heure et le numéro de reçu sont fixés par le serveur : ils ne peuvent pas être falsifiés.</li><li>Un compte créé par un inconnu reste « en attente » et ne voit rien tant que vous ne l'avez pas autorisé.</li></ul></div>
     <div class="card" style="max-width:720px;margin-top:16px">${pwdForm()}</div>`;
 }
 
-
-/* ---------- annulations (traçabilité) ---------- */
-function annulView(){
-  const fa=S.fichesAnnulees||[],pa=S.annules||[],by=(u,t)=>u||t?`${esc(u?nameOf(u):"—")}<br><span class="mute">${esc(when(t))}</span>`:"—";
-  let out=`<p class="mute" style="margin-top:0">Rien n'est effacé du registre : les fiches et versements annulés sont conservés ici avec le nom de la personne qui les a annulés et la date. Ils ne comptent plus dans les listes ni dans les totaux.</p><h2>Fiches annulées (${fa.length})</h2>`;
-  out+=fa.length?`<div class="scroll"><table class="stack"><thead><tr><th>Membre</th><th>Section</th><th>Recensé par</th><th>Annulée par</th><th></th></tr></thead><tbody>${fa.map(m=>`<tr><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span></td><td>${esc(m.section)}</td><td>${esc(nameOf(m.creePar||m._uid))}</td><td>${by(m.annulePar,m.annuleLe)}</td><td><button class="btn" data-restore="${esc(m._id)}">Rétablir</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Aucune fiche annulée.</div>`;
-  out+=`<h2>Versements annulés (${pa.length})</h2>`;
-  out+=pa.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Membre</th><th>Type</th><th class="r">Montant</th><th>Encaissé par</th><th>Annulé par</th></tr></thead><tbody>${pa.map(p=>`<tr><td>${esc(dmy(p.date))}<br><span class="mute">${esc(p.recu)}</span></td><td>${esc(fullName(p.fiche||{})||"Fiche introuvable")}</td><td>${esc(ptype(p))} ${esc(pyear(p))}</td><td class="r">${esc(money(p.montant))}</td><td>${esc(nameOf(p.enregistrePar||p._uid))}</td><td>${by(p.annulePar,p.annuleLe)}</td></tr>`).join("")}</tbody></table></div><p class="mute">Un versement annulé ne peut pas être rétabli : s'il était juste, enregistrez-le à nouveau (un nouveau reçu sera émis).</p>`:`<div class="empty">Aucun versement annulé.</div>`;
-  return out;
-}
 
 /* ---------- bureaux ---------- */
 const BLV={loc:["posteLocalite","Bureau de la localité","poste_localite"],con:["posteConseil","Bureau du conseil","poste_conseil"]};
@@ -549,23 +528,7 @@ function compteView(){
    <div class="acts"><button class="btn p">Enregistrer</button></div></form>
    <p class="mute">Pour changer de section, demandez au responsable.</p>${pwdForm()}</div>
   <div><h2 style="margin-top:0">Mes encaissements ${NOW_Y}</h2><table><tbody>${kv(st.byT)}</tbody></table><h2>Par mode de paiement</h2><table><tbody>${kv(st.byM)}</tbody></table>
-   <p class="mute">Cet argent doit être remis au trésorier. Le responsable voit le même total.</p></div></div>
-  ${mesAnnulations()}
-  <div class="card" style="max-width:none;margin-top:18px"><h2 style="margin-top:0">Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
-   <li>Recenser des membres dans votre section et modifier les fiches que vous avez créées.</li>
-   <li>Enregistrer des versements et remettre le reçu. Un versement ne peut être ni modifié ni effacé.</li>
-   <li>Noter l'engagement MJ promis par un membre.</li>
-   <li>Le quota annuel, l'annulation d'une fiche ou d'un versement et les bureaux de la localité et du conseil sont gérés par le responsable.</li>
-   <li>Si votre accès est suspendu, vous ne voyez plus rien jusqu'à sa réactivation. Vos saisies restent dans le registre.</li></ul></div>`;
-}
-// Ce que le responsable a annulé parmi les saisies de l'agent : il comprend pourquoi un total a baissé.
-function mesAnnulations(){
-  const fa=(S.fichesAnnulees||[]).filter(m=>m._uid===S.me),pa=(S.annules||[]).filter(p=>p._uid===S.me);
-  if(!fa.length&&!pa.length)return"";
-  let out=`<h2>Annulé par le responsable</h2><p class="mute">Ces saisies ne comptent plus dans vos totaux. Elles restent conservées dans le registre.</p>`;
-  if(fa.length)out+=`<h3 style="margin:14px 0 6px">Fiches (${fa.length})</h3><table><tbody>${fa.map(m=>`<tr><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span></td><td class="r mute">Annulée le ${esc(when(m.annuleLe))}</td></tr>`).join("")}</tbody></table>`;
-  if(pa.length)out+=`<h3 style="margin:14px 0 6px">Versements (${pa.length})</h3><table><tbody>${pa.map(p=>`<tr><td>${esc(dmy(p.date))} · ${esc(p.recu)}<br><span class="mute">${esc(fullName(p.fiche||{}))} · ${esc(ptype(p))}</span></td><td class="r">${esc(money(p.montant))}<br><span class="mute">annulé le ${esc(when(p.annuleLe))}</span></td></tr>`).join("")}</tbody></table>`;
-  return out;
+   <p class="mute">Cet argent doit être remis au trésorier. Le responsable voit le même total.</p></div></div>`;
 }
 
 /* ---------- gestion d'un agent ---------- */
@@ -573,11 +536,10 @@ function openAgent(id){
   const a=S.agents.get(id);
   if(!a){if(S.agentOpen===id&&$("dView").open){S.agentOpen=null;$("dView").close()}return}
   S.agentOpen=id;S.viewKey=null;
-  const st=agentStats(id),y=String(NOW_Y),pa=(S.annules||[]).filter(p=>p.enregistrePar===id),fa=(S.fichesAnnulees||[]).filter(m=>m._uid===id);
+  const st=agentStats(id),y=String(NOW_Y);
   $("vTitle").textContent=nameOf(id);
   $("vBody").innerHTML=`<div class="bar"><span>${a.actif?`<span class="tag">Actif</span>`:`<span class="tag o">Suspendu</span>`}</span><span class="mute" style="flex:1">${esc(a.email)} · Dernière activité : ${esc(when(st.last)||"aucune")}</span></div>
-  <div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé en ${y}</span></div><div class="kpi"><b>${esc(money(st.tot))}</b><span>encaissé au total</span></div>${pa.length||fa.length?`<div class="kpi"><b>${pa.length}</b><span>versement(s) annulé(s)${pa.length?` · ${esc(money(pa.reduce((s,p)=>s+(+p.montant||0),0)))}`:""}${fa.length?` · ${fa.length} fiche(s) annulée(s)`:""}</span></div>`:""}</div>
-  ${a.actif?"":`<p class="note">Accès suspendu : cet agent ne voit plus aucun membre ni versement et ne peut plus rien saisir. Cliquez sur « Réactiver » pour lui rendre l'accès.</p>`}
+  <div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé en ${y}</span></div><div class="kpi"><b>${esc(money(st.tot))}</b><span>encaissé au total</span></div></div>
   <form class="f" id="fAgent" data-id="${esc(id)}"><div class="grid">
    <div><label for="ag_nom">Nom affiché</label><input id="ag_nom" value="${esc(a.nomComplet)}"></div>
    <div><label for="ag_tel">Téléphone</label><input id="ag_tel" type="tel" value="${esc(a.telephone)}"></div>
@@ -623,14 +585,13 @@ function openView(key){
   const m=S.members.get(key);if(!m)return;const ix=index(),y=S.year,adm=S.mode==="admin";
   const qd=quotaOf(m,y),qv=sumY(ix,key,"qa",y),mp=mjOf(m,y),mv=sumY(ix,key,"mj",y),av=sumY(ix,key,"au",y);
   const ps=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));
-  const na=(S.annules||[]).filter(x=>x.membre===m._id).length;
   $("vTitle").textContent=fullName(m);
   S.agentOpen=null;
   const f=[["N° de membre",m.numero],["Section",m.section],["Sexe",m.sexe],["Téléphone",m.telephone],["Quartier / Village",m.quartier],["Fonction au sein de la section",m.fonction],["Bureau de la localité",m.posteLocalite],["Bureau du conseil",m.posteConseil],["Date de naissance",dmy(m.naissance)],["Lieu de naissance",m.lieuNaissance],["Date d'adhésion",dmy(m.adhesion)],["Profession",m.profession],["Niveau d'instruction",m.instruction],["Commune / Ville",m.commune],["Observations",m.observations]].filter(x=>x[1]);
-  $("vBody").innerHTML=`<div class="bar" style="margin:0"><h2 style="margin:0;flex:1">Cotisations</h2>${adm?`<select id="vyear" aria-label="Année">${opts(years(),y)}</select>`:""}</div>
+  $("vBody").innerHTML=`<div class="bar" style="margin:0"><h2 style="margin:0;flex:1">Cotisations</h2>${yearSel("vyear")}</div>
   <div class="cot">
    <div><b>Quota annuel ${esc(y)}</b><span class="v"><b>${esc(money(qv))}</b> / ${esc(money(qd))}</span>
-    <span class="mute">${!qd?"Quota non fixé":qv>=qd?"À jour":"Reste "+esc(money(qd-qv))}${(m.quotas||{})[y]!=null?" · quota propre à ce membre":""}</span>${adm?`<span class="v"><button class="btn" data-setq="${esc(key)}">Modifier le montant</button></span>`:`<span class="v mute">Fixé par le responsable</span>`}</div>
+    <span class="mute">${!qd?"Quota non fixé":qv>=qd?"À jour":"Reste "+esc(money(qd-qv))}</span><span class="v"><button class="btn" data-setq="${esc(key)}">${qd?"Modifier le quota":"Fixer le quota"}</button></span></div>
    <div><b>Engagement MJ ${esc(y)}</b><span class="v"><b>${esc(money(mv))}</b>${mp?` / ${esc(money(mp))}`:""}</span>
     <span class="mute">${mp?(mv>=mp?"Engagement tenu":"Reste "+esc(money(mp-mv))):"Engagement personnel (montant libre)"}</span><span class="v"><button class="btn" data-setmj="${esc(key)}">${mp?"Changer l'engagement":"Noter un engagement"}</button></span></div>
    <div><b>Autres versements ${esc(y)}</b><span class="v"><b>${esc(money(av))}</b></span></div>
@@ -639,9 +600,7 @@ function openView(key){
   ${ps.length?`<table><tbody>${ps.map(x=>`<tr><td>${esc(dmy(x.date))}<br><span class="mute">${esc(x.recu)}</span></td><td>${esc(ptype(x))} ${esc(pyear(x))}${x.precision?`<br><span class="mute">${esc(x.precision)}</span>`:""}</td><td class="r">${esc(money(x.montant))}</td><td class="r"><button class="btn" data-rec="${esc(x._uid+"|"+x._id)}">Reçu</button></td></tr>`).join("")}</tbody></table>`:`<p class="mute">Aucun versement enregistré.</p>`}
   <h2>Informations</h2><dl class="facts">${f.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
   <p class="mute">Recensé par ${esc(nameOf(m.creePar||m._uid))} le ${esc(when(m.creeLe))}${m.modifieLe?` · modifié par ${esc(nameOf(m.modifiePar))} le ${esc(when(m.modifieLe))}`:""}</p>
-  ${na?`<p class="mute">${na} versement(s) annulé(s) pour ce membre${adm?" — détail dans Administration › Annulations":" par le responsable — détail dans « Mon compte »"}.</p>`:""}
-  <div class="acts" style="justify-content:flex-start"><button class="btn" data-edit="${esc(key)}">Modifier la fiche</button>${adm?`<button class="btn d" data-del="${esc(key)}">Annuler la fiche</button>`:""}</div>
-  ${adm?"":`<p class="mute">Une erreur sur cette fiche ou sur un versement ? Seul le responsable peut annuler une fiche ou un versement.</p>`}`;
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-edit="${esc(key)}">Modifier la fiche</button>${adm?`<button class="btn d" data-del="${esc(key)}">Supprimer</button>`:""}</div>`;
   S.viewKey=key;if(!$("dView").open)$("dView").showModal();
 }
 function askNum(title,lab,val,hint,fn){$("numTitle").textContent=title;$("numLab").textContent=lab;$("numIn").value=val||"";$("numHint").textContent=hint||"";S.numFn=fn;$("dNum").showModal();$("numIn").focus()}
@@ -660,7 +619,7 @@ function openPay(key){
   const types=[QA,MJ,...extraTypes(),AUTRE];
   $("payTypes").innerHTML=types.map((t,i)=>`<label><input type="radio" name="ptype" value="${esc(t)}"${i===0?" checked":""}><span>${esc(t)}</span></label>`).join("");
   $("p_mode").innerHTML=opts(MODES,"Espèces");
-  $("p_montant").value="";$("p_note").value="";$("p_prec").value="";
+  $("p_montant").value="";$("p_note").value="";$("p_prec").value="";$("p_quota").value="";
   $("payWhen").textContent="Date et heure enregistrées automatiquement : "+dmy(today())+" à "+hhmm()+" · année "+NOW_Y+".";
   payTypeChanged();$("dPay").showModal();$("p_montant").focus();
 }
@@ -668,7 +627,8 @@ function payTypeChanged(){
   const t=(document.querySelector('input[name=ptype]:checked')||{}).value,m=S.payFor;if(!m)return;
   $("precRow").hidden=t!==AUTRE;$("p_prec").required=t===AUTRE;
   const y=String(NOW_Y),k=m._uid+"|"+m._id,ix=index();let hint="";
-  if(t===QA){const d=quotaOf(m,y),v=sumY(ix,k,"qa",y);hint=d?`Quota ${y} : ${money(d)} · déjà versé ${money(v)} · reste ${money(Math.max(0,d-v))}`:`Aucun quota fixé pour ${y}.`;if(d>v&&!$("p_montant").value)$("p_montant").placeholder=String(d-v)}
+  $("qRow").hidden=!(t===QA&&!quotaOf(m,y));$("qLab").textContent="Quota annuel "+y+" de ce membre (FCFA, facultatif)";
+  if(t===QA){const d=quotaOf(m,y),v=sumY(ix,k,"qa",y);hint=d?`Quota ${y} : ${money(d)} · déjà versé ${money(v)} · reste ${money(Math.max(0,d-v))}`:`Aucun quota n'est encore fixé pour ce membre en ${y} : vous pouvez l'indiquer ci-dessus.`;if(d>v&&!$("p_montant").value)$("p_montant").placeholder=String(d-v)}
   else if(t===MJ){const d=mjOf(m,y),v=sumY(ix,k,"mj",y);hint=d?`Engagement MJ ${y} : ${money(d)} · déjà versé ${money(v)}`:`Engagement personnel : montant libre.`;$("p_montant").placeholder=""}
   else{hint="Engagement personnel : montant libre.";$("p_montant").placeholder=""}
   $("payHint").textContent=hint;
@@ -677,6 +637,8 @@ async function savePay(){
   const m=S.payFor;if(!m)return;const montant=Math.round(+$("p_montant").value||0);if(montant<=0){toast("Indiquez le montant.");return}
   const type=(document.querySelector('input[name=ptype]:checked')||{}).value||QA,prec=$("p_prec").value.trim();
   if(type===AUTRE&&!prec){toast("Précisez pour quoi est ce versement.");return}
+  const qv=Math.round(+$("p_quota").value||0),qy=String(NOW_Y);
+  if(type===QA&&qv>0&&!quotaOf(m,qy)){if(!await write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[qy]:qv}})))return;m.quotas={...(m.quotas||{}),[qy]:qv}}
   const r=await write(()=>sb.from("paiements").insert({membre_id:m._id,type,precision:type===AUTRE?prec:"",montant,mode:$("p_mode").value,note:$("p_note").value.trim()}).select().single(),"Versement enregistré.");
   if(r&&r.id){$("dPay").close();if($("dView").open)$("dView").close();S.viewKey=null;S.agentOpen=null;showReceipt(payFromRow(r,m._uid))}
 }
@@ -729,14 +691,10 @@ async function csv(kind){
   
   const q=v=>{const s=String(v??"");return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const ix=index(),y=S.year;let rows;
-  if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations","Statut","Annulée par","Annulée le"]];
-    const line=(m,st,by,at)=>{const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);return[m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameOf(m.creePar||m._uid),when(m.creeLe),m.observations,st,by,at]};
-    for(const m of visibleMembers())rows.push(line(m,"Active","",""));
-    // Fiches annulées : jointes en fin de fichier pour garder la trace complète (le responsable seul exporte).
-    if(S.mode==="admin")for(const m of S.fichesAnnulees||[])rows.push(line(m,"Annulée",m.annulePar?nameOf(m.annulePar):"",when(m.annuleLe)))}
-  else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le","Statut","Annulé par","Annulé le"]];
-    for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameOf(p.enregistrePar||p._uid),when(p.creeLe),"Valide","",""])}
-    for(const p of S.annules||[]){const m=p.fiche||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameOf(p.enregistrePar||p._uid),when(p.creeLe),"Annulé",p.annulePar?nameOf(p.annulePar):"",when(p.annuleLe)])}}
+  if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
+    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameOf(m.creePar||m._uid),when(m.creeLe),m.observations])}}
+  else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le"]];
+    for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameOf(p.enregistrePar||p._uid),when(p.creeLe)])}}
   const txt="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
   S.dl.save({filename:(kind==="m"?"membres":"versements")+"-dmwm-"+today()+".csv",data:txt});
 }
@@ -764,26 +722,24 @@ document.addEventListener("click",async ev=>{
   if(d.tab){S.tab=d.tab;S.lim=200;render();return}
   if(d.asub){S.asub=d.asub;render();return}
   if(d.delp){const p=S.pays.get(d.delp);if(!p)return;const m=S.members.get(p._uid+"|"+p.membre)||{};
-    ask(`Annuler le versement de ${money(p.montant)} (${ptype(p)}) de ${fullName(m)}, reçu ${p.recu} ? Il ne comptera plus dans les totaux, mais restera tracé (marqué « Annulé ») dans l'export des versements.`,()=>write(upd("paiements",p._id,{statut:"annule"}),"Versement annulé."));return}
+    ask(`Annuler le versement de ${money(p.montant)} (${ptype(p)}) de ${fullName(m)}, reçu ${p.recu} ? Il sera supprimé du registre.`,()=>write(()=>sb.from("paiements").delete().eq("id",p._id).select(),"Versement annulé."));return}
   if(d.open){openView(d.open);return}
   if(d.pickm){$("dPick").close();if(S.pickFor==="pay")openPay(d.pickm);else openPoste(S.pickFor,d.pickm);return}
   if(d.pay){openPay(d.pay);return}
   if(d.edit){$("dView").close();S.viewKey=null;openMemForm(S.members.get(d.edit));return}
   if(d.rec){const p=S.pays.get(d.rec);if(p)showReceipt(p);return}
-  if(d.setq){const m=S.members.get(d.setq),y=S.year;if(!m||S.mode!=="admin")return;
-    askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),quotaDefault(y)?"Quota général : "+money(quotaDefault(y)):"Aucun quota général fixé pour cette année.",v=>write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[y]:v}}),"Quota enregistré."));return}
+  if(d.setq){const m=S.members.get(d.setq),y=S.year;if(!m)return;
+    askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),"Le montant que ce membre doit verser en "+y+". Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[y]:v}}),"Quota enregistré."));return}
   if(d.setmj){const m=S.members.get(d.setmj),y=S.year;if(!m)return;
     askNum("Engagement MJ "+y,"Montant promis par "+fullName(m)+" pour "+y+" (FCFA)",mjOf(m,y),"Facultatif : sert seulement à suivre ce qui reste à verser. Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{mj:{...(m.mj||{}),[y]:v}}),"Engagement noté."));return}
   if(d.del){const m=S.members.get(d.del);if(!m)return;const n=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).length;
-    ask(`Annuler la fiche de ${fullName(m)}${n?` et ses ${n} versement(s)`:""} ? Elle disparaîtra des listes et des totaux, mais restera conservée dans la base (rien n'est effacé).`,async()=>{if(await write(upd("membres",m._id,{statut:"annule"}),"Fiche annulée.")){S.viewKey=null;$("dView").close()}});return}
-  if(d.restore){const m=(S.fichesAnnulees||[]).find(x=>x._id===d.restore);if(!m)return;const n=(S.annules||[]).filter(p=>p.membre===m._id).length;
-    ask(`Rétablir la fiche de ${fullName(m)} ? Elle réapparaîtra dans les listes.${n?` Ses ${n} versement(s) annulé(s) restent annulés : ressaisissez-les si nécessaire.`:""}`,()=>write(upd("membres",m._id,{statut:"actif"}),"Fiche rétablie."));return}
+    ask(`Supprimer définitivement la fiche de ${fullName(m)}${n?` et ses ${n} versement(s)`:""} ? Cette action ne peut pas être annulée.`,async()=>{if(await write(()=>sb.from("membres").delete().eq("id",m._id).select(),"Fiche supprimée.")){S.viewKey=null;$("dView").close()}});return}
   if(d.approve){const id=d.approve,dm=S.demandes.get(id)||{},sel=document.querySelector(`[data-secfor="${CSS.escape(id)}"]`),sec=sel?sel.value:dm.section;
     if(!sec){toast("Choisissez d'abord la section de cet agent.");return}
     write(upd("profiles",id,{statut:"actif",section:sec,approuve_le:new Date().toISOString()}),"Accès autorisé pour la section "+sec+".");return}
   if(d.reject){const id=d.reject;ask("Refuser cette demande d'accès ?",()=>write(upd("profiles",id,{statut:"refuse"}),"Demande refusée."));return}
   if(d.toggle){const id=d.toggle,a=S.agents.get(id);if(!a)return;
-    if(a.actif)ask(`Suspendre l'accès de ${nameOf(id)} ? Il ne verra plus aucun membre ni versement et ne pourra plus rien saisir jusqu'à sa réactivation. Ses saisies restent visibles pour vous.`,()=>write(upd("profiles",id,{statut:"suspendu"}),"Accès suspendu."));
+    if(a.actif)ask(`Suspendre l'accès de ${nameOf(id)} ? Ses saisies restent visibles pour vous.`,()=>write(upd("profiles",id,{statut:"suspendu"}),"Accès suspendu."));
     else write(upd("profiles",id,{statut:"actif"}),"Accès réactivé.");return}
   const a=d.act;
   if(a==="logout"){await sb.auth.signOut();setUser(null);return}
@@ -800,7 +756,7 @@ document.addEventListener("input",ev=>{const t=ev.target;
   if(t.id==="pickQ")drawPick()});
 document.addEventListener("change",ev=>{const t=ev.target;
   if(t.id==="fsec"){S.fsec=t.value;render()}if(t.id==="bsec"){S.bsec=t.value;render()}if(t.id==="fstat"){S.fstat=t.value;render()}
-  if(t.id==="fyear"||t.id==="g_year"){S.year=t.value;render()}
+  if(t.id==="fyear"){S.year=t.value;render()}
   if(t.id==="vyear"){S.year=t.value;openView(S.viewKey);render()}
   if(t.name==="ptype")payTypeChanged()});
 const pwOk=(f,a,b)=>{if(a.length<8){formErr(f,"Le mot de passe doit faire au moins 8 caractères.");return false}if(a!==b){formErr(f,"Les deux mots de passe ne sont pas identiques.");return false}return true};
@@ -822,7 +778,7 @@ document.addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.tar
     if(f.id==="fPay")await savePay();
     if(f.id==="fNum"){const v=Math.max(0,Math.round(+$("numIn").value||0)),fn=S.numFn;$("dNum").close();if(fn)await fn(v)}
     if(f.id==="fReq"){const nom=$("r_nom").value.trim(),sec=$("r_sec").value;if(nom&&sec&&await write(upd("profiles",S.me,{nom_complet:nom,section_demandee:sec,telephone:$("r_tel").value.trim()}),"Demande envoyée."))S.editReq=false}
-    if(f.id==="fReg"){const y=$("g_year").value,v=Math.max(0,Math.round(+$("g_quota").value||0));await write(()=>sb.from("reglages").update({quotas:{...(S.reg.quotas||{}),[y]:v}}).eq("id",1).select(),"Quota "+y+" enregistré : "+money(v))}
+    if(false&&f.id==="fReg"){const y=$("g_year").value,v=Math.max(0,Math.round(+$("g_quota").value||0));await write(()=>sb.from("reglages").update({quotas:{...(S.reg.quotas||{}),[y]:v}}).eq("id",1).select(),"Quota "+y+" enregistré : "+money(v))}
     if(f.id==="fPoste"){const pf=S.posteFor,m=pf&&S.members.get(pf.key),v=$("posteSel").value;if(m&&v){const col=BLV[pf.kind][2];if(await write(upd("membres",m._id,{[col]:v}),"Ajouté au bureau."))$("dPoste").close()}}
     if(f.id==="fProf"){const nom=$("pr_nom").value.trim();if(nom)await write(upd("profiles",S.me,{nom_complet:nom,telephone:$("pr_tel").value.trim()}),"Informations enregistrées.")}
     if(f.id==="fAgent"){const id=f.dataset.id;await write(upd("profiles",id,{nom_complet:$("ag_nom").value.trim(),telephone:$("ag_tel").value.trim(),section:$("ag_sec").value,note:$("ag_note").value.trim()}),"Agent mis à jour.")}
