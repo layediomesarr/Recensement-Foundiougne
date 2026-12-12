@@ -70,7 +70,8 @@ label,.lab{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
 .f input,.f select,.f textarea{width:100%;min-height:52px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:17px}
 .f textarea{min-height:80px}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg label{flex:1 1 120px;margin:0;font-weight:700;cursor:pointer}
+.seg label{flex:1 1 120px;margin:0;font-weight:700;cursor:pointer;position:relative}
+.seg input{left:0;top:0;width:1px;height:1px}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg span{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;text-align:center}
 .seg input:checked+span{border-color:var(--r);background:var(--r2)}
@@ -117,6 +118,8 @@ details.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex
     <div><label for="m_quartier">Quartier / Village</label><input id="m_quartier"></div>
     <div><label for="m_fonction">Fonction au sein de la section</label><select id="m_fonction" required></select></div>
     <div><label for="m_prof">Profession</label><input id="m_prof" required list="profs"></div>
+    <div class="w" id="classeRow" hidden><label for="m_classe">Classe / niveau d'études</label><select id="m_classe"></select><p class="mute" id="classeHint" style="margin:6px 0 0"></p></div>
+    <div class="w" id="etabRow" hidden><label for="m_etab">École / établissement (facultatif)</label><input id="m_etab" placeholder="Ex. : Lycée de Foundiougne"></div>
     <div class="w"><label for="m_instr">Niveau d'instruction</label><select id="m_instr" required></select></div>
     <div class="w" id="secRow"><label for="m_section">Section</label><select id="m_section" required></select></div>
   </div>
@@ -176,6 +179,20 @@ const SEC_NAMES=SECTIONS.map(s=>s[1]);
 const CODE=Object.fromEntries(SECTIONS.map(([c,n])=>[n,c]));
 const FONCTIONS=["Membre","Président(e) (PF)","Président(e) adjoint(e) (PF)","Secrétaire (CA)","Secrétaire adjoint(e) (CA)","Trésorier(ère) (CTC)","Trésorier(ère) adjoint(e) (CTC)","Moniteur (CIPS)","Moniteur adjoint (CIPS)","Logistique (CL)","Logistique adjoint (CL)"];
 const NIVEAUX=["","Aucun","Coranique / Arabe","Primaire","Secondaire","Supérieur","Formation professionnelle"];
+const CLASSES=[
+  ["Élémentaire",[["CI"],["CP"],["CE1"],["CE2"],["CM1"],["CM2","CFEE / Entrée en 6e"]],"Primaire"],
+  ["Moyen",[["6e"],["5e"],["4e"],["3e","BFEM"]],"Secondaire"],
+  ["Secondaire",[["2nde"],["1ère"],["Terminale","BAC"]],"Secondaire"],
+  ["Formation professionnelle",[["CAP 1re année"],["CAP 2e année","CAP"],["BT / BEP"],["BTS 1re année"],["BTS 2e année","BTS"]],"Formation professionnelle"],
+  ["Université",[["Licence 1"],["Licence 2"],["Licence 3","Licence"],["Master 1"],["Master 2","Master"],["Doctorat"]],"Supérieur"],
+  ["Enseignement arabe / coranique",[["Daara"],["Arabe – élémentaire"],["Arabe – moyen"],["Arabe – secondaire"]],"Coranique / Arabe"]];
+const EXAMEN=Object.fromEntries(CLASSES.flatMap(([,l])=>l.filter(c=>c[1]).map(c=>[c[0],c[1]])));
+const NIV_CLASSE=Object.fromEntries(CLASSES.flatMap(([,l,n])=>l.map(c=>[c[0],n])));
+const scolaire=p=>/[ée]l[èe]ve|[ée]tudiant|apprenti|talib[ée]/i.test(p||"");
+const examOf=m=>scolaire(m.profession)&&EXAMEN[m.classe]||"";
+const classeOpts=sel=>`<option value="">—</option>`+CLASSES.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([c,e])=>`<option value="${esc(c)}"${c===sel?" selected":""}>${esc(c)}${e?" — examen : "+esc(e):""}</option>`).join("")}</optgroup>`).join("")+(sel&&!NIV_CLASSE[sel]?`<option selected>${esc(sel)}</option>`:"");
+function toggleClasse(){const on=scolaire($("m_prof").value);$("classeRow").hidden=!on;$("etabRow").hidden=!on;$("m_classe").required=on;
+  const e=on&&EXAMEN[$("m_classe").value];$("classeHint").textContent=e?"Classe d'examen : "+e+". Ce membre figurera dans la liste des candidats.":on?"Choisissez la classe (ou l'année d'études).":""}
 const MODES=["Espèces","Wave","Orange Money","Free Money","Virement / chèque"];
 const QA="Quota annuel",MJ="Engagement MJ",AUTRE="Autre";
 const NOW_Y=new Date().getFullYear();
@@ -228,8 +245,8 @@ const sb=CONFIG_OK?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSes
 S.db=sb;
 S.dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}};
 const dnull=v=>v?v:null;
-function memFromRow(r){return{_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
-function memToRow(d){return{prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null}}
+function memFromRow(r){return{_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function memToRow(d){return{prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,classe:d.classe||"",etablissement:d.etablissement||"",naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null}}
 function payFromRow(r,owner){return{_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
 function agentFromProf(p){return{section:p.section||"",actif:p.statut==="actif",statut:p.statut,nomComplet:p.nom_complet||"",telephone:p.telephone||"",depuis:p.approuve_le,note:p.note||"",email:p.email||""}}
 async function fetchAll(table){
@@ -397,7 +414,7 @@ function boardView(){
     const a=quotaOf(m,y),b=sumY(ix,k,"qa",y),c=sumY(ix,k,"mj",y),d=sumY(ix,k,"au",y);qd+=a;qv+=b;mp+=mjOf(m,y);mv+=c;av+=d;s.qd+=a;s.qv+=b;s.mv+=c;s.av+=d}
   const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
   let out=`<div class="bar"><span class="mute" style="flex:1">Chiffres des cotisations pour l'année (l'année en cours est choisie automatiquement)</span>${yearSel()}</div>
-  <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div></div>
+  <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${ms.filter(m=>scolaire(m.profession)).length}</b><span>élèves et étudiants</span></div><div class="kpi"><b>${ms.filter(m=>examOf(m)).length}</b><span>en classe d'examen</span></div></div>
   <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
   out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota dû</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
   for(const[k,s]of Object.entries(per)){const q=s.qd?Math.min(100,Math.round(s.qv/s.qd*100)):0;out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${s.n}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
@@ -410,16 +427,17 @@ function membersView(){
   const ix=index(),q=S.q.trim().toLowerCase(),adm=S.mode==="admin",y=String(NOW_Y),all=visibleMembers();
   let ms=all;
   if(S.fsec)ms=ms.filter(m=>m.section===S.fsec);
+  if(S.fscol==="sco")ms=ms.filter(m=>scolaire(m.profession));if(S.fscol==="ex")ms=ms.filter(m=>examOf(m));
   if(q)ms=ms.filter(m=>[m.nom,m.prenom,m.numero,m.telephone,m.quartier].join(" ").toLowerCase().includes(q));
   ms=[...ms].sort((a,b)=>adm?(a.nom||"").localeCompare(b.nom||"","fr")||(a.prenom||"").localeCompare(b.prenom||"","fr"):(b.creeLe||"").localeCompare(a.creeLe||""));
   let out=`<div class="hero"><button class="btn p big" data-act="newMem">+ Recenser un membre</button><span class="mute">${adm?`${all.length} membres au total`:`Vous avez recensé <b>${all.length}</b> membre${all.length>1?"s":""} dans la section ${esc(S.agent.section)}.`}</span></div>`;
   out+=`<div class="bar"><input id="q" type="search" placeholder="Rechercher un nom, un téléphone…" value="${esc(S.q)}" aria-label="Rechercher">
-  ${adm?`<select id="fsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.fsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select><button class="btn" data-act="csvM">Exporter (CSV)</button>`:""}</div>`;
+  ${adm?`<select id="fsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.fsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select><button class="btn" data-act="csvM">Exporter (CSV)</button>`:""}<select id="fscol" aria-label="Élèves et étudiants"><option value="">Tous les membres</option><option value="sco"${S.fscol==="sco"?" selected":""}>Élèves et étudiants</option><option value="ex"${S.fscol==="ex"?" selected":""}>Classes d'examen</option></select>${adm&&S.fscol?`<button class="btn p" data-act="${S.fscol==="ex"?"csvEx":"csvSco"}">Exporter cette liste</button>`:""}</div>`;
   if(!ms.length)return out+`<div class="empty">${all.length?"Aucun membre ne correspond à la recherche.":"Aucun membre recensé pour l'instant."}</div>`;
   out+=`<div class="scroll"><table class="stack"><thead><tr><th>Nom</th><th>Téléphone</th><th>Quartier / Village</th>${adm?"<th>Section</th>":""}<th>Quota ${y}</th>${adm?"<th>Recensé par</th>":""}</tr></thead><tbody>`;
   out+=ms.slice(0,S.lim).map(m=>{const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y),r=Math.max(0,d-v);
     const st=!d?`<span class="tag n">Non fixé</span>`:r?`<span class="tag o">Reste ${esc(money(r))}</span>`:`<span class="tag">À jour</span>`;
-    return`<tr tabindex="0" data-open="${esc(k)}"><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span></td><td>${esc(m.telephone)}</td><td>${esc(m.quartier)}</td>${adm?`<td>${esc(m.section)}</td>`:""}<td>${st}</td>${adm?`<td>${esc(nameOf(m.creePar||m._uid))}</td>`:""}</tr>`}).join("");
+    return`<tr tabindex="0" data-open="${esc(k)}"><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span>${examOf(m)?` <span class="tag o">${esc(examOf(m))}</span>`:""}</td><td>${esc(m.telephone)}</td><td>${esc(m.quartier)}</td>${adm?`<td>${esc(m.section)}</td>`:""}<td>${st}</td>${adm?`<td>${esc(nameOf(m.creePar||m._uid))}</td>`:""}</tr>`}).join("");
   out+=`</tbody></table></div>`+(ms.length>S.lim?`<p><button class="btn" data-act="more">Afficher plus (${ms.length-S.lim} restants)</button></p>`:"");
   return out;
 }
@@ -471,6 +489,8 @@ function adminView(){
   if(sub==="param")return out+regView();
   if(sub==="donnees")return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Exporter le registre</h2><p class="mute">Fichiers CSV qui s'ouvrent dans Excel : tous les membres de toutes les sections, ou tous les versements de toutes les années.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvM">Exporter les membres</button><button class="btn p" data-act="csvP">Exporter les versements</button></div>
+    <h2>Élèves et étudiants</h2><p class="mute">La liste des membres en classe d'examen (CFEE, BFEM, BAC, CAP, BTS, Licence, Master), classée par examen puis par section, ou celle de tous les élèves et étudiants.</p>
+    <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvEx">Exporter les classes d'examen</button><button class="btn" data-act="csvSco">Exporter tous les élèves et étudiants</button></div>
     <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
     <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
     <li>Modifier ou supprimer la fiche de n'importe quel membre (ouvrir la fiche).</li>
@@ -560,12 +580,12 @@ function openMemForm(m){
   $("m_section").innerHTML=(adm?`<option value="">—</option>`:"")+SEC_NAMES.map(s=>`<option>${esc(s)}</option>`).join("");
   $("secRow").hidden=!adm;$("m_section").required=adm;
   const fl=postes();if(m&&m.fonction&&!fl.includes(m.fonction))fl.push(m.fonction);
-  $("m_fonction").innerHTML=opts(["",...fl],m?m.fonction:"");$("m_instr").innerHTML=opts(NIVEAUX,m?m.instruction:"");
+  $("m_fonction").innerHTML=opts(["",...fl],m?m.fonction:"");$("m_instr").innerHTML=opts(NIVEAUX,m?m.instruction:"");$("m_classe").innerHTML=classeOpts(m?m.classe:"");
   const set=(id,v)=>{$(id).value=v??""};
   set("m_prenom",m&&m.prenom);set("m_nom",m&&m.nom);set("m_tel",m&&m.telephone);set("m_quartier",m&&m.quartier);
   document.querySelectorAll('input[name=sexe]').forEach(r=>r.checked=!!m&&r.value===m.sexe);
   set("m_section",m?m.section:(adm?(S.fsec||""):S.agent.section));
-  set("m_naissance",m&&m.naissance);set("m_lieu",m&&m.lieuNaissance);set("m_adhesion",m&&m.adhesion);set("m_prof",m&&m.profession);set("m_commune",m&&m.commune);set("m_numero",m&&m.numero);set("m_obs",m&&m.observations);
+  set("m_naissance",m&&m.naissance);set("m_lieu",m&&m.lieuNaissance);set("m_adhesion",m&&m.adhesion);set("m_prof",m&&m.profession);set("m_commune",m&&m.commune);set("m_numero",m&&m.numero);set("m_obs",m&&m.observations);set("m_etab",m&&m.etablissement);toggleClasse();
   $("moreBox").open=!!m;
   if(!$("dMem").open)$("dMem").showModal();$("m_prenom").focus();
 }
@@ -573,7 +593,7 @@ async function saveMem(){
   const g=id=>$(id).value.trim(),m=S.edit,section=S.mode==="admin"?g("m_section"):(m?m.section:S.agent.section);
   if(!section){toast("Choisissez la section.");return}
   const sexe=(document.querySelector('input[name=sexe]:checked')||{}).value||"";
-  const data={prenom:g("m_prenom"),nom:g("m_nom").toUpperCase(),sexe,telephone:g("m_tel"),quartier:g("m_quartier"),section,naissance:g("m_naissance"),lieuNaissance:g("m_lieu"),fonction:g("m_fonction"),adhesion:g("m_adhesion"),profession:g("m_prof"),instruction:g("m_instr"),commune:g("m_commune"),numero:g("m_numero")||(m&&m.numero)||"",observations:g("m_obs")};
+  const data={prenom:g("m_prenom"),nom:g("m_nom").toUpperCase(),sexe,telephone:g("m_tel"),quartier:g("m_quartier"),section,naissance:g("m_naissance"),lieuNaissance:g("m_lieu"),fonction:g("m_fonction"),adhesion:g("m_adhesion"),profession:g("m_prof"),instruction:g("m_instr"),classe:scolaire(g("m_prof"))?g("m_classe"):"",etablissement:scolaire(g("m_prof"))?g("m_etab"):"",commune:g("m_commune"),numero:g("m_numero")||(m&&m.numero)||"",observations:g("m_obs")};
   const row=memToRow(data);
   if(m){if(await write(()=>sb.from("membres").update(row).eq("id",m._id).select(),"Fiche mise à jour."))$("dMem").close();return}
   const r=await write(()=>sb.from("membres").insert(row).select().single());
@@ -587,7 +607,7 @@ function openView(key){
   const ps=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));
   $("vTitle").textContent=fullName(m);
   S.agentOpen=null;
-  const f=[["N° de membre",m.numero],["Section",m.section],["Sexe",m.sexe],["Téléphone",m.telephone],["Quartier / Village",m.quartier],["Fonction au sein de la section",m.fonction],["Bureau de la localité",m.posteLocalite],["Bureau du conseil",m.posteConseil],["Date de naissance",dmy(m.naissance)],["Lieu de naissance",m.lieuNaissance],["Date d'adhésion",dmy(m.adhesion)],["Profession",m.profession],["Niveau d'instruction",m.instruction],["Commune / Ville",m.commune],["Observations",m.observations]].filter(x=>x[1]);
+  const f=[["N° de membre",m.numero],["Section",m.section],["Sexe",m.sexe],["Téléphone",m.telephone],["Quartier / Village",m.quartier],["Fonction au sein de la section",m.fonction],["Bureau de la localité",m.posteLocalite],["Bureau du conseil",m.posteConseil],["Date de naissance",dmy(m.naissance)],["Lieu de naissance",m.lieuNaissance],["Date d'adhésion",dmy(m.adhesion)],["Profession",m.profession],["Classe / niveau d'études",m.classe&&scolaire(m.profession)?m.classe+(examOf(m)?" — classe d'examen : "+examOf(m):""):""],["École / établissement",m.etablissement],["Niveau d'instruction",m.instruction],["Commune / Ville",m.commune],["Observations",m.observations]].filter(x=>x[1]);
   $("vBody").innerHTML=`<div class="bar" style="margin:0"><h2 style="margin:0;flex:1">Cotisations</h2>${yearSel("vyear")}</div>
   <div class="cot">
    <div><b>Quota annuel ${esc(y)}</b><span class="v"><b>${esc(money(qv))}</b> / ${esc(money(qd))}</span>
@@ -691,12 +711,17 @@ async function csv(kind){
   
   const q=v=>{const s=String(v??"");return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const ix=index(),y=S.year;let rows;
-  if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
-    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameOf(m.creePar||m._uid),when(m.creeLe),m.observations])}}
+  if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Classe / niveau d'études","Classe d'examen","Établissement","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
+    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,scolaire(m.profession)?m.classe:"",examOf(m),m.etablissement,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameOf(m.creePar||m._uid),when(m.creeLe),m.observations])}}
+  else if(kind==="ex"||kind==="sco"){rows=[["Examen","Classe","N°","Prénom","Nom","Sexe","Date de naissance","Téléphone","Section","Quartier / Village","Établissement","Recensé par"]];
+    const ord=Object.keys(NIV_CLASSE);
+    const list=visibleMembers().filter(m=>kind==="ex"?examOf(m):scolaire(m.profession)).sort((a,b)=>examOf(a).localeCompare(examOf(b),"fr")||(ord.indexOf(a.classe)-ord.indexOf(b.classe))||(a.section||"").localeCompare(b.section||"","fr")||(a.nom||"").localeCompare(b.nom||"","fr"));
+    if(!list.length){toast(kind==="ex"?"Aucun membre en classe d'examen pour l'instant.":"Aucun élève ni étudiant recensé pour l'instant.");return}
+    for(const m of list)rows.push([examOf(m),m.classe,m.numero,m.prenom,m.nom,m.sexe,dmy(m.naissance),m.telephone,m.section,m.quartier,m.etablissement,nameOf(m.creePar||m._uid)])}
   else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le"]];
     for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameOf(p.enregistrePar||p._uid),when(p.creeLe)])}}
   const txt="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
-  S.dl.save({filename:(kind==="m"?"membres":"versements")+"-dmwm-"+today()+".csv",data:txt});
+  S.dl.save({filename:({m:"membres",p:"versements",ex:"classes-examen",sco:"eleves-etudiants"}[kind])+"-dmwm-"+today()+".csv",data:txt});
 }
 
 /* ---------- confirm ---------- */
@@ -748,17 +773,20 @@ document.addEventListener("click",async ev=>{
   if(a==="newMem"||a==="again")openMemForm(null);
   if(a==="newPay"){S.pickFor="pay";openPick()}
   if(a==="more"){S.lim+=200;render()}
-  if(a==="csvM")csv("m");if(a==="csvP")csv("p");
+  if(a==="csvM")csv("m");if(a==="csvP")csv("p");if(a==="csvEx")csv("ex");if(a==="csvSco")csv("sco");
 });
 document.addEventListener("keydown",ev=>{const t=ev.target.closest&&ev.target.closest("tr[data-open]");if(t&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openView(t.dataset.open)}});
 document.addEventListener("input",ev=>{const t=ev.target;
   if(t.id==="q"){S.q=t.value;S.lim=200;const pos=t.selectionStart;render();const q=$("q");q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}
-  if(t.id==="pickQ")drawPick()});
+  if(t.id==="pickQ")drawPick();
+  if(t.id==="m_prof")toggleClasse()});
 document.addEventListener("change",ev=>{const t=ev.target;
   if(t.id==="fsec"){S.fsec=t.value;render()}if(t.id==="bsec"){S.bsec=t.value;render()}if(t.id==="fstat"){S.fstat=t.value;render()}
   if(t.id==="fyear"){S.year=t.value;render()}
   if(t.id==="vyear"){S.year=t.value;openView(S.viewKey);render()}
-  if(t.name==="ptype")payTypeChanged()});
+  if(t.name==="ptype")payTypeChanged();
+  if(t.id==="m_classe"){toggleClasse();const n=NIV_CLASSE[t.value];if(n&&!$("m_instr").value)$("m_instr").value=n}
+  if(t.id==="fscol"){S.fscol=t.value;S.lim=200;render()}});
 const pwOk=(f,a,b)=>{if(a.length<8){formErr(f,"Le mot de passe doit faire au moins 8 caractères.");return false}if(a!==b){formErr(f,"Les deux mots de passe ne sont pas identiques.");return false}return true};
 document.addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector(".btn.p");if(btn)btn.disabled=true;formErr(f,"");
   try{
