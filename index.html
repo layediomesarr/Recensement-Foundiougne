@@ -24,8 +24,10 @@ tr.tot td{border-top:2px solid var(--line)}
 .bdg-h{display:flex;align-items:center;gap:2.5mm;background:#9b2f17;color:#fff;padding:1.8mm 3mm}
 .bdg-h img{width:10mm;height:10mm;object-fit:contain;background:#fff;border-radius:50%;padding:.6mm}
 .bdg-h b{display:block;font-size:11pt;letter-spacing:.08em}.bdg-h span{display:block;font-size:6.2pt;opacity:.92}
-.bdg-b{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1mm 3mm;gap:.9mm}
-.bdg-n{font-size:13pt;line-height:1.15}
+.bdg-b{flex:1;display:flex;align-items:center;gap:2mm;padding:1mm 3mm;min-height:0}
+.bdg-i{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.9mm}
+.bdg-q{width:17mm;height:17mm;flex:none}.bdg-q svg{width:100%;height:100%;display:block}
+.bdg-n{font-size:12pt;line-height:1.15}
 .bdg-p{display:inline-block;background:#fbe6dc;color:#9b2f17;border-radius:9mm;padding:.8mm 3.5mm;font-weight:700;font-size:9pt}
 .bdg-u{font-size:7.5pt;color:#6e5a52}.bdg-t{font-size:8pt;font-weight:600}.bdg-h em{display:block;font-style:normal;font-size:7pt;font-weight:700;color:#f6d9a8;letter-spacing:.03em}
 .bdg-f{display:flex;justify-content:space-between;border-top:.6mm solid #8a5a17;padding:1.2mm 3mm;font-size:7pt;color:#6e5a52}
@@ -321,7 +323,7 @@ function loadAll(){
       S.loadErr="";
     }catch(e){S.loadErr="Les données n'ont pas pu être chargées ("+((e&&(e.message||e.code))||"erreur")+"). Vérifiez la connexion internet.";}
     finally{loading=null}
-    softRender();refreshOpen();
+    softRender();refreshOpen();checkScan();
     if(again){again=false;loadAll()}
   })();
   return loading;
@@ -549,18 +551,68 @@ function adminView(){
 
 /* ---------- bureaux ---------- */
 const BLV={loc:["posteLocalite","Bureau de la localité","poste_localite"],con:["posteConseil","Bureau du conseil","poste_conseil"]};
-const bTable=(list,field,kind,bk)=>list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Poste</th><th>Nom</th><th>Section</th><th>Téléphone</th><th></th></tr></thead><tbody>${list.map(m=>{const k=m._uid+"|"+m._id;return`<tr><td><b>${esc(m[field])}</b></td><td><a href="#" data-openm="${esc(k)}">${esc(fullName(m))}</a></td><td>${esc(m.section)}</td><td>${esc(m.telephone)}</td><td class="r"><button class="btn" data-badge="${esc(bk+"|"+k)}">Badge</button>${kind?` <button class="btn d" data-rmb="${esc(kind+"|"+k)}">Retirer</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:"";
-/* Badge : bk = "sec:<section>", "loc" ou "con" */
+const bTable=(list,field,kind,bk)=>list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Poste</th><th>Nom</th><th>Section</th><th>Téléphone</th><th></th></tr></thead><tbody>${list.map(m=>{const k=m._uid+"|"+m._id;return`<tr><td><b>${esc(m[field])}</b></td><td><a href="#" data-openm="${esc(k)}">${esc(fullName(m))}</a></td><td>${esc(m.section)}</td><td>${esc(m.telephone)}</td><td class="r"><button class="btn" data-badge="${esc(bk+"|"+k)}" title="Imprimer le badge">Badge</button> <button class="btn" data-bphoto="${esc(bk+"|"+k)}" title="Télécharger le badge en image">Photo</button>${kind?` <button class="btn d" data-rmb="${esc(kind+"|"+k)}">Retirer</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:"";
+/* Badge : bk = "sec:<section>", "loc" ou "con". Format carte bancaire CR80 : 85,6 × 54 mm. */
 const bInfo=(bk,m)=>bk==="loc"?[m.posteLocalite,"Bureau de la localité de Foundiougne"]:bk==="con"?[m.posteConseil,"Bureau du conseil de Foundiougne"]:[m.fonction,"Bureau de la section "+m.section];
-function badgeHtml(bk,m){const[poste,bureau]=bInfo(bk,m),logo=new URL("logo.png",location.href).href;
-  return`<div class="bdg"><div class="bdg-h"><img src="${esc(logo)}" alt=""><div><b>DMWM</b><span>Dahiratoul Moustarchidine wal Moustarchidaty</span><em>${bk==="loc"?"Localité Foundiougne":bk==="con"?"Conseil Foundiougne":"Localité/Conseil Foundiougne"}</em></div></div>
-  <div class="bdg-b"><div class="bdg-n">${esc(m.prenom||"")} <b>${esc((m.nom||"").toUpperCase())}</b></div><div class="bdg-p">${esc(poste||"")}</div><div class="bdg-u">${esc(bureau)}</div>${m.telephone?`<div class="bdg-t">Tél. ${esc(m.telephone)}</div>`:""}</div>
+const bHead=bk=>bk==="loc"?"Localité Foundiougne":bk==="con"?"Conseil Foundiougne":"Localité/Conseil Foundiougne";
+// QR code : lien vers l'application qui ouvre la fiche du membre (visible seulement avec un compte autorisé).
+const scanUrl=m=>location.origin+location.pathname+"#m="+m._id;
+let QRL=null;const qrLib=()=>QRL||(QRL=import("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm").then(x=>x.default||x).catch(e=>{QRL=null;throw e}));
+function qrMat(lib,text){const q=lib(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),r=[];for(let i=0;i<n;i++){r.push([]);for(let j=0;j<n;j++)r[i].push(q.isDark(i,j))}return r}
+function qrSvg(mat){const n=mat.length;let p="";mat.forEach((row,i)=>row.forEach((d,j)=>{if(d)p+=`M${j} ${i}h1v1h-1z`}));return`<svg viewBox="-1 -1 ${n+2} ${n+2}" shape-rendering="crispEdges" aria-label="QR code"><rect x="-1" y="-1" width="${n+2}" height="${n+2}" fill="#fff"/><path d="${p}" fill="#1a0f0c"/></svg>`}
+function badgeHtml(bk,m,mat){const[poste,bureau]=bInfo(bk,m),logo=new URL("logo.png",location.href).href;
+  return`<div class="bdg"><div class="bdg-h"><img src="${esc(logo)}" alt=""><div><b>DMWM</b><span>Dahiratoul Moustarchidine wal Moustarchidaty</span><em>${esc(bHead(bk))}</em></div></div>
+  <div class="bdg-b"><div class="bdg-i"><div class="bdg-n">${esc(m.prenom||"")} <b>${esc((m.nom||"").toUpperCase())}</b></div><div class="bdg-p">${esc(poste||"")}</div><div class="bdg-u">${esc(bureau)}</div>${m.telephone?`<div class="bdg-t">Tél. ${esc(m.telephone)}</div>`:""}</div>${mat?`<div class="bdg-q">${qrSvg(mat)}</div>`:""}</div>
   <div class="bdg-f"><span>Section ${esc(m.section||"")}${m.numero?" · N° "+esc(m.numero):""}</span><span>${esc(String(NOW_Y))}</span></div></div>`}
-function printBadges(items){if(!items.length){toast("Aucun membre dans ce bureau.");return}
+async function getQr(items){try{const lib=await qrLib();return items.map(([,m])=>qrMat(lib,scanUrl(m)))}catch(_){toast("QR code indisponible (pas de connexion internet ?) : badges sans QR code.");return items.map(()=>null)}}
+async function printBadges(items){if(!items.length){toast("Aucun membre dans ce bureau.");return}
+  const qrs=await getQr(items);
   let a=document.getElementById("printArea");if(!a){a=document.createElement("div");a.id="printArea";document.body.appendChild(a)}
-  a.innerHTML=`<div class="bdg-grid">${items.map(([bk,m])=>badgeHtml(bk,m)).join("")}</div>`;
+  a.innerHTML=`<div class="bdg-grid">${items.map(([bk,m],i)=>badgeHtml(bk,m,qrs[i])).join("")}</div>`;
   document.body.classList.add("printing");const done=()=>{document.body.classList.remove("printing");window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);
   const imgs=[...a.querySelectorAll("img")];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>window.print(),50))}
+/* Export en photo (PNG, 300 dpi : 1011 × 638 px) dessiné directement sur un canevas. */
+let LOGO=null;const logoImg=()=>LOGO||(LOGO=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=new URL("logo.png",location.href).href}));
+async function badgePng(bk,m,mat){
+  const K=1011/85.6,W=1011,H=638,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),mm=v=>v*K,pt=v=>v*0.3528*K;
+  const ff=getComputedStyle(document.body).fontFamily||"system-ui,sans-serif",font=(w,s)=>g.font=`${w} ${pt(s)}px ${ff}`;
+  const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  const fit=(t,w,s,max)=>{font(w,s);while(g.measureText(t).width>max&&s>5){s-=.25;font(w,s)}return s};
+  rr(0,0,W,H,mm(3));g.save();g.clip();g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  const hh=mm(14);g.fillStyle="#9b2f17";g.fillRect(0,0,W,hh);
+  g.fillStyle="#fff";g.beginPath();g.arc(mm(8),hh/2,mm(5),0,7);g.fill();
+  const lg=await logoImg();if(lg){const s=mm(8.6),k=Math.min(s/lg.width,s/lg.height);g.drawImage(lg,mm(8)-lg.width*k/2,hh/2-lg.height*k/2,lg.width*k,lg.height*k)}
+  g.textBaseline="alphabetic";g.textAlign="left";g.fillStyle="#fff";font("700",11);g.fillText("D M W M",mm(15.5),mm(5.4));
+  font("400",6.2);g.globalAlpha=.92;g.fillText("Dahiratoul Moustarchidine wal Moustarchidaty",mm(15.5),mm(8.5));g.globalAlpha=1;
+  g.fillStyle="#f6d9a8";font("700",7);g.fillText(bHead(bk),mm(15.5),mm(11.6));
+  const fy=H-mm(6.3);g.fillStyle="#8a5a17";g.fillRect(0,fy,W,mm(.6));
+  g.fillStyle="#6e5a52";font("400",7);g.fillText("Section "+(m.section||"")+(m.numero?" · N° "+m.numero:""),mm(3),H-mm(2.2));g.textAlign="right";g.fillText(String(NOW_Y),W-mm(3),H-mm(2.2));
+  const top=hh,bot=fy,qs=mm(17),cx=mat?mm(33.5):W/2,cw=mat?mm(60):W-mm(8);
+  if(mat){const n=mat.length+2,cell=qs/n,qx=W-mm(3)-qs,qy=(top+bot)/2-qs/2;g.fillStyle="#fff";g.fillRect(qx,qy,qs,qs);g.fillStyle="#1a0f0c";
+    mat.forEach((row,i)=>row.forEach((d,j)=>{if(d)g.fillRect(Math.floor(qx+(j+1)*cell),Math.floor(qy+(i+1)*cell),Math.ceil(cell),Math.ceil(cell))}))}
+  const[poste,bureau]=bInfo(bk,m),tel=m.telephone?"Tél. "+m.telephone:"";
+  const lines=[[mm(5.2)],[mm(5.4)],[mm(3.4)]];if(tel)lines.push([mm(3.6)]);const tot=lines.reduce((t,l)=>t+l[0],0)+mm(.9)*(lines.length-1);let y=(top+bot)/2-tot/2;
+  g.textAlign="center";g.fillStyle="#1a0f0c";
+  const pre=(m.prenom||"")+" ",nom=(m.nom||"").toUpperCase(),ns=fit(pre+nom,"700",12,cw);font("400",ns);const w1=g.measureText(pre).width;font("700",ns);const w2=g.measureText(nom).width;
+  y+=lines[0][0];g.textAlign="left";font("400",ns);g.fillText(pre,cx-(w1+w2)/2,y-mm(1));font("700",ns);g.fillText(nom,cx-(w1+w2)/2+w1,y-mm(1));g.textAlign="center";
+  y+=mm(.9);const ps=fit(poste||"","700",9,cw-mm(7));const pw=g.measureText(poste||"").width+mm(7),ph=mm(5.2);g.fillStyle="#fbe6dc";rr(cx-pw/2,y,pw,ph,ph/2);g.fill();g.fillStyle="#9b2f17";font("700",ps);g.textBaseline="middle";g.fillText(poste||"",cx,y+ph/2+mm(.15));g.textBaseline="alphabetic";y+=lines[1][0];
+  y+=mm(.9)+lines[2][0];g.fillStyle="#6e5a52";fit(bureau,"400",7.5,cw);g.fillText(bureau,cx,y-mm(.6));
+  if(tel){y+=mm(.9)+mm(3.6);g.fillStyle="#1a0f0c";fit(tel,"600",8,cw);g.fillText(tel,cx,y-mm(.6))}
+  g.restore();g.strokeStyle="#d9c6bd";g.lineWidth=mm(.3);rr(mm(.15),mm(.15),W-mm(.3),H-mm(.3),mm(2.9));g.stroke();
+  return new Promise(r=>c.toBlob(r,"image/png"));
+}
+const fileSafe=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase();
+async function photoBadges(items){if(!items.length){toast("Aucun membre dans ce bureau.");return}
+  const qrs=await getQr(items);
+  for(let i=0;i<items.length;i++){const[bk,m]=items[i],b=await badgePng(bk,m,qrs[i]);if(!b)continue;const u=URL.createObjectURL(b),a=document.createElement("a");
+    a.href=u;a.download=`badge-${fileSafe(fullName(m))}-${fileSafe(bk==="loc"?"localite":bk==="con"?"conseil":bk.slice(4))}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    if(i<items.length-1)await new Promise(r=>setTimeout(r,350))}
+  toast(items.length>1?items.length+" photos de badge téléchargées.":"Photo du badge téléchargée.")}
+// Ouverture d'une fiche depuis un QR code scanné (#m=<id>)
+function checkScan(){const mt=/^#m=([0-9a-f-]{36})$/i.exec(location.hash);if(!mt||!S.me||!["admin","agent"].includes(S.mode))return;
+  history.replaceState(null,"",location.pathname+location.search);
+  const k=[...S.members.keys()].find(x=>x.endsWith("|"+mt[1]));if(k)openView(k);else toast("Ce QR code ne correspond à aucun membre accessible avec votre compte.")}
+window.addEventListener("hashchange",checkScan);
 const bList=bk=>{const ms=visibleMembers();if(bk==="loc")return ms.filter(m=>m.posteLocalite).sort((a,b)=>rang(a.posteLocalite)-rang(b.posteLocalite));if(bk==="con")return ms.filter(m=>m.posteConseil).sort((a,b)=>rang(a.posteConseil)-rang(b.posteConseil));const sec=bk.slice(4);return ms.filter(m=>m.section===sec&&m.fonction&&m.fonction!=="Membre").sort((a,b)=>rang(a.fonction)-rang(b.fonction))};
 function bureauView(){
   const adm=S.mode==="admin",ms=visibleMembers();let out="";
@@ -568,10 +620,10 @@ function bureauView(){
   out+=`<div class="bar"><h2 style="margin:0;flex:1">Bureau de section</h2>${adm?`<select id="bsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.bsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}</div>
   <p class="mute">Le bureau de section se remplit tout seul : c'est la « fonction au sein de la section » choisie lors du recensement.</p>`;
   for(const sec of secs){const list=bList("sec:"+sec);
-    out+=`<div class="bar" style="margin:18px 0 8px"><h3 style="margin:0;flex:1">${esc(sec)}</h3>${list.length?`<button class="btn" data-badges="sec:${esc(sec)}">Imprimer les badges</button>`:""}</div>`+(bTable(list,"fonction","","sec:"+sec)||`<p class="mute">Aucun responsable enregistré pour cette section.</p>`)}
+    out+=`<div class="bar" style="margin:18px 0 8px"><h3 style="margin:0;flex:1">${esc(sec)}</h3>${list.length?`<button class="btn" data-badges="sec:${esc(sec)}">Imprimer les badges</button> <button class="btn" data-bphotos="sec:${esc(sec)}">Photos des badges</button>`:""}</div>`+(bTable(list,"fonction","","sec:"+sec)||`<p class="mute">Aucun responsable enregistré pour cette section.</p>`)}
   if(!adm)return out+`<p class="note" style="margin-top:22px">Les bureaux de la localité et du conseil sont gérés par le responsable.</p>`;
   for(const[kind,[field,title]]of Object.entries(BLV)){const list=ms.filter(m=>m[field]).sort((a,b)=>rang(a[field])-rang(b[field]));
-    out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">${esc(title)}</h2>${list.length?`<button class="btn" data-badges="${kind}">Imprimer les badges</button>`:""}<button class="btn p" data-addb="${kind}">+ Ajouter un membre</button></div>`+(bTable(list,field,kind,kind)||`<div class="empty">Personne pour l'instant. Ajoutez un membre déjà recensé.</div>`)}
+    out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">${esc(title)}</h2>${list.length?`<button class="btn" data-badges="${kind}">Imprimer les badges</button><button class="btn" data-bphotos="${kind}">Photos des badges</button>`:""}<button class="btn p" data-addb="${kind}">+ Ajouter un membre</button></div>`+(bTable(list,field,kind,kind)||`<div class="empty">Personne pour l'instant. Ajoutez un membre déjà recensé.</div>`)}
   return out;
 }
 function openPoste(kind,key){
@@ -811,6 +863,8 @@ document.addEventListener("click",async ev=>{
     askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),"Le montant que ce membre doit verser en "+y+". Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[y]:v}}),"Quota enregistré."));return}
   if(d.badge){const i=d.badge.lastIndexOf("|",d.badge.lastIndexOf("|")-1),bk=d.badge.slice(0,i),m=S.members.get(d.badge.slice(i+1));if(m)printBadges([[bk,m]]);return}
   if(d.badges){printBadges(bList(d.badges).map(m=>[d.badges,m]));return}
+  if(d.bphoto){const i=d.bphoto.lastIndexOf("|",d.bphoto.lastIndexOf("|")-1),m=S.members.get(d.bphoto.slice(i+1));if(m)photoBadges([[d.bphoto.slice(0,i),m]]);return}
+  if(d.bphotos){photoBadges(bList(d.bphotos).map(m=>[d.bphotos,m]));return}
   if(d.setsq){const sec=d.setsq,y=S.year;
     askNum("Quota "+y+" — section "+sec,"Montant que la section "+sec+" doit réunir pour "+y+" (FCFA)",secQuota(sec,y),"Le quota de la localité de Foundiougne est la somme des quotas des 8 sections. Mettez 0 pour l'effacer.",v=>{const q={...((S.reg.quotas)||{})},ss={...(q.sections||{})},yy={...(ss[y]||{})};if(v>0)yy[sec]=v;else delete yy[sec];ss[y]=yy;q.sections=ss;return write(()=>sb.from("reglages").update({quotas:q}).eq("id",1).select(),"Quota de la section "+sec+" enregistré.")});return}
   if(d.setmj){const m=S.members.get(d.setmj),y=S.year;if(!m)return;
