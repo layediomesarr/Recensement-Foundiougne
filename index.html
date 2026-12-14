@@ -287,6 +287,7 @@ const locQuota=y=>SEC_NAMES.reduce((t,s)=>t+secQuota(s,y),0);
 const mjOf=(m,y)=>+((m.mj||{})[y])||0;
 
 const CY=String(new Date().getFullYear());
+const nameX=uid=>uid&&uid===S.me?(S.myName||"Responsable"):nameOf(uid);
 const resideTxt=m=>m.resideSection===true?"Dans la section":m.resideSection===false?"Hors section"+(m.residence?" — "+m.residence:""):"";
 
 function enLettres(n){n=Math.round(Math.abs(+n||0));if(!n)return"zéro";
@@ -573,6 +574,10 @@ function adminView(){
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvM">Exporter les membres</button><button class="btn p" data-act="csvP">Exporter les versements</button></div>
     <h2>Élèves et étudiants</h2><p class="mute">La liste des membres en classe d'examen (CFEE, BFEM, BAC), classée par examen puis par section, ou celle de tous les élèves et étudiants.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvEx">Exporter les classes d'examen</button><button class="btn" data-act="csvSco">Exporter tous les élèves et étudiants</button></div>
+    <h2>Présences ${esc(S.pyear||CY)}</h2><p class="mute">Toutes les sections, classées par section. (L'année se choisit dans l'onglet Présences.)</p>
+    <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvRsAll">Résumé par section</button><button class="btn" data-act="csvSeAll">Toutes les séances</button><button class="btn" data-act="csvAsAll">Assiduité des membres</button></div>
+    <h2>Bureaux</h2><p class="mute">Les bureaux des 8 sections, de la localité et du conseil : poste, nom, téléphone.</p>
+    <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvBAll">Exporter les bureaux</button></div>
     <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
     <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
     <li>Modifier ou supprimer la fiche de n'importe quel membre (ouvrir la fiche).</li>
@@ -660,7 +665,8 @@ function bureauView(){
   const adm=S.mode==="admin",ms=visibleMembers();let out="";
   const secs=adm?(S.bsec?[S.bsec]:SEC_NAMES):[S.agent.section];
   out+=`<div class="bar"><h2 style="margin:0;flex:1">Bureau de section</h2>${adm?`<select id="bsec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.bsec===s?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}</div>
-  <p class="mute">Le bureau de section se remplit tout seul : c'est la « fonction au sein de la section » choisie lors du recensement.</p>`;
+  <p class="mute">Le bureau de section se remplit tout seul : c'est la « fonction au sein de la section » choisie lors du recensement.</p>
+  <div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button class="btn" data-act="csvB">Exporter ${adm?(S.bsec?"le bureau de "+esc(S.bsec)+", de la localité et du conseil":"tous les bureaux"):"le bureau"} (CSV)</button></div>`;
   for(const sec of secs){const list=bList("sec:"+sec);
     out+=`<div class="bar" style="margin:18px 0 8px"><h3 style="margin:0;flex:1">${esc(sec)}</h3>${list.length?`<button class="btn" data-badges="sec:${esc(sec)}">Imprimer les badges</button> <button class="btn" data-bphotos="sec:${esc(sec)}">Photos des badges</button>`:""}</div>`+(bTable(list,"fonction","","sec:"+sec)||`<p class="mute">Aucun responsable enregistré pour cette section.</p>`)}
   if(!adm)return out+`<p class="note" style="margin-top:22px">Les bureaux de la localité et du conseil sont gérés par le responsable.</p>`;
@@ -761,9 +767,11 @@ const memById=()=>new Map(visibleMembers().map(m=>[m._id,m]));
 function attendus(se,ms){return ms.filter(m=>m.section===se.section&&(dayOf(m.creeLe)<=se.date||se.presents.includes(m._id)||se.excuses.includes(m._id)))}
 function seStats(se,ms,byId){const att=attendus(se,ms),hid=new Set([...se.presents,...se.excuses].filter(id=>!byId.has(id)));const tot=att.length+hid.size,p=se.presents.length,e=se.excuses.length;return{tot,p,e,a:Math.max(0,tot-p-e),pct:tot?Math.round(p/tot*100):0}}
 function presYears(){const s=new Set([CY]);for(const se of S.seances.values())if(se.date)s.add(se.date.slice(0,4));return[...s].sort().reverse()}
-function presList(){const adm=S.mode==="admin",sec=adm?S.psec:(S.agent&&S.agent.section);
-  return[...S.seances.values()].filter(se=>(!sec||se.section===sec)&&(!S.pact||se.activite===S.pact)&&se.date.slice(0,4)===S.pyear).sort((a,b)=>b.date.localeCompare(a.date)||(b.creeLe||"").localeCompare(a.creeLe||""))}
-function assiduite(list,ms){const sec=S.mode==="admin"?S.psec:(S.agent&&S.agent.section);
+const secRank=s=>{const i=SEC_NAMES.indexOf(s);return i<0?99:i};
+// all = toutes les sections et activités de l'année (exports de l'administration)
+function presList(all){const adm=S.mode==="admin",sec=adm?(all?"":S.psec):(S.agent&&S.agent.section),act=all?"":S.pact,y=S.pyear||CY;
+  return[...S.seances.values()].filter(se=>(!sec||se.section===sec)&&(!act||se.activite===act)&&se.date.slice(0,4)===y).sort((a,b)=>b.date.localeCompare(a.date)||(b.creeLe||"").localeCompare(a.creeLe||""))}
+function assiduite(list,ms,all){const sec=S.mode==="admin"?(all?"":S.psec):(S.agent&&S.agent.section);
   return ms.filter(m=>!sec||m.section===sec).map(m=>{let n=0,p=0,e=0;for(const se of list){if(se.section!==m.section)continue;const inP=se.presents.includes(m._id),inE=se.excuses.includes(m._id);if(!inP&&!inE&&dayOf(m.creeLe)>se.date)continue;n++;if(inP)p++;else if(inE)e++}return{m,n,p,e,a:n-p-e,pct:n?Math.round(p/n*100):0}}).filter(r=>r.n)}
 function presTxt(m){const list=[...S.seances.values()].filter(se=>se.section===m.section&&se.date.slice(0,4)===CY);let n=0,p=0,e=0;
   for(const se of list){const inP=se.presents.includes(m._id),inE=se.excuses.includes(m._id);if(!inP&&!inE&&dayOf(m.creeLe)>se.date)continue;n++;if(inP)p++;else if(inE)e++}
@@ -776,7 +784,7 @@ function presView(){
   out+=`<div class="bar">${adm?`<select id="psec" aria-label="Section"><option value="">Toutes les sections</option>${SEC_NAMES.map(s=>`<option${S.psec===s?" selected":""}>${esc(s)}</option>`).join("")}</select>`:""}
   <select id="pact" aria-label="Activité"><option value="">Toutes les activités</option>${acts.map(a=>`<option${S.pact===a?" selected":""}>${esc(a)}</option>`).join("")}</select>
   <select id="pyear" aria-label="Année">${opts(presYears(),S.pyear)}</select>
-  <button class="btn" data-act="csvSe">Exporter (CSV)</button></div>`;
+  <button class="btn" data-act="csvSe">Exporter (CSV)</button><button class="btn" data-act="csvRs">Résumé par section (CSV)</button></div>`;
   const st=list.map(se=>seStats(se,ms,byId)),tp=st.reduce((t,x)=>t+x.p,0),tt=st.reduce((t,x)=>t+x.tot,0);
   out+=`<div class="kpis"><div class="kpi"><b>${list.length}</b><span>séance${list.length>1?"s":""} en ${esc(S.pyear)}</span></div><div class="kpi"><b>${tt?Math.round(tp/tt*100):0} %</b><span>taux de présence moyen</span></div><div class="kpi"><b>${nf.format(tp)}</b><span>présence${tp>1?"s":""} notée${tp>1?"s":""}</span></div></div>`;
   out+=`<div class="bar" role="tablist"><button class="btn${S.psub!=="as"?" p":""}" data-psub="se">Séances</button><button class="btn${S.psub==="as"?" p":""}" data-psub="as">Assiduité des membres</button></div>`;
@@ -837,12 +845,19 @@ async function saveSe(){
 }
 function delSe(){const dr=S.seDraft;if(!dr||!dr.id)return;const o=dr.orig;
   ask(`Supprimer la séance « ${o.activite} » du ${dmy(o.date)} (section ${o.section}) et ses présences ?`,async()=>{if(await write(()=>sb.from("seances").delete().eq("id",dr.id).select(),"Séance supprimée.")){S.seDraft=null;$("dSe").close()}})}
-function presRows(kind){const ms=visibleMembers(),byId=memById(),list=presList();
-  if(kind==="as"){const rows=assiduite(list,ms);if(!rows.length){toast("Aucune séance notée pour ces critères.");return null}
-    return[["N°","Prénom","Nom","Section","Téléphone","Séances","Présent","Excusé","Absent","Taux de présence (%)"],...rows.map(r=>[r.m.numero,r.m.prenom,r.m.nom,r.m.section,r.m.telephone,r.n,r.p,r.e,r.a,r.pct])]}
+function presRows(kind,all){const ms=visibleMembers(),byId=memById(),list=presList(all).sort((a,b)=>secRank(a.section)-secRank(b.section)||a.date.localeCompare(b.date)||(a.heure||"").localeCompare(b.heure||""));
+  if(kind==="rs"){if(!list.length){toast("Aucune séance notée pour ces critères.");return null}
+    const out=[["Section","Activité","Séances","Présences","Excusés","Absences","Attendus (total)","Taux de présence (%)","Membres suivis"]];
+    for(const sec of [...new Set(list.map(se=>se.section))]){const ls=list.filter(se=>se.section===sec),suivis=assiduite(ls,ms.filter(m=>m.section===sec),true).length;
+      const line=(act,arr)=>{let p=0,e=0,a=0,t=0;arr.forEach(se=>{const s=seStats(se,ms,byId);p+=s.p;e+=s.e;a+=s.a;t+=s.tot});return[sec,act,arr.length,p,e,a,t,t?Math.round(p/t*100):0,suivis]};
+      for(const act of [...new Set(ls.map(se=>se.activite))].sort((x,y)=>x.localeCompare(y,"fr")))out.push(line(act,ls.filter(se=>se.activite===act)));
+      out.push(line("TOTAL "+sec,ls));out.push([])}
+    return out}
+  if(kind==="as"){const rows=assiduite(list,ms,all).sort((a,b)=>secRank(a.m.section)-secRank(b.m.section)||(a.m.nom||"").localeCompare(b.m.nom||"","fr")||(a.m.prenom||"").localeCompare(b.m.prenom||"","fr"));if(!rows.length){toast("Aucune séance notée pour ces critères.");return null}
+    return[["Section","N°","Prénom","Nom","Téléphone","Séances","Présent","Excusé","Absent","Taux de présence (%)"],...rows.map(r=>[r.m.section,r.m.numero,r.m.prenom,r.m.nom,r.m.telephone,r.n,r.p,r.e,r.a,r.pct])]}
   if(!list.length){toast("Aucune séance notée pour ces critères.");return null}
   const nm=id=>{const m=byId.get(id);return m?fullName(m):""};
-  return[["Date","Heure","Section","Activité","Thème / observations","Présents","Excusés","Absents","Attendus","Taux (%)","Noms des présents","Noms des excusés","Noté par","Saisi le"],...list.map(se=>{const s=seStats(se,ms,byId);return[dmy(se.date),se.heure,se.section,se.activite,se.theme,s.p,s.e,s.a,s.tot,s.pct,se.presents.map(nm).filter(Boolean).join(", "),se.excuses.map(nm).filter(Boolean).join(", "),nameOf(se.creePar),when(se.creeLe)]})]}
+  return[["Date","Heure","Section","Activité","Thème / observations","Présents","Excusés","Absents","Attendus","Taux (%)","Noms des présents","Noms des excusés","Noté par","Saisi le"],...list.map(se=>{const s=seStats(se,ms,byId);return[dmy(se.date),se.heure,se.section,se.activite,se.theme,s.p,s.e,s.a,s.tot,s.pct,se.presents.map(nm).filter(Boolean).join(", "),se.excuses.map(nm).filter(Boolean).join(", "),nameX(se.creePar),when(se.creeLe)]})]}
 
 /* ---------- member view ---------- */
 function openView(key){
@@ -951,22 +966,29 @@ async function showReceipt(p){
 function receiptText(p){const{m,t,y,tot,due,reste}=receiptInfo(p);return`DMWM Foundiougne — Reçu N° ${p.recu}\nDate : ${dmy(p.date)}${p.heure?" à "+p.heure:""}\nReçu de : ${fullName(m)} (${m.numero||""}) — section ${m.section||p.section||""}\nMontant : ${money(p.montant)} (${enLettres(p.montant)} francs CFA)\nPour : ${t===AUTRE?"Autre — "+p.precision:t+" "+y}\nMode : ${p.mode}`+(due?`\n${t===QA?"Quota":"Engagement"} ${y} : ${money(due)} · Total versé : ${money(tot)} · Reste : ${money(reste)}`:"")}
 
 /* ---------- csv ---------- */
-async function csv(kind){
+// Bureaux : section(s), puis localité et conseil (responsable seulement)
+function bureauRows(all){const adm=S.mode==="admin",secs=adm?(all||!S.bsec?SEC_NAMES:[S.bsec]):[S.agent.section];
+  const out=[["Bureau","Section","Poste","Prénom","Nom","Sexe","Téléphone","N° de membre","Quartier / Village"]],row=(b,p,m)=>[b,m.section,p,m.prenom,m.nom,m.sexe,m.telephone,m.numero,m.quartier];
+  for(const sec of secs)bList("sec:"+sec).forEach(m=>out.push(row("Bureau de la section "+sec,m.fonction,m)));
+  if(adm){bList("loc").forEach(m=>out.push(row("Bureau de la localité de Foundiougne",m.posteLocalite,m)));bList("con").forEach(m=>out.push(row("Bureau du conseil de Foundiougne",m.posteConseil,m)))}
+  if(out.length<2){toast("Aucun membre de bureau pour l'instant.");return null}return out}
+async function csv(kind,all){
   
   const q=v=>{const s=String(v??"");return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const ix=index(),y=S.year;let rows;
-  if(kind==="se"||kind==="as"){const r=presRows(kind);if(!r)return;rows=r}
+  if(kind==="se"||kind==="as"||kind==="rs"){const r=presRows(kind,all);if(!r)return;rows=r}
+  else if(kind==="b"){const r=bureauRows(all);if(!r)return;rows=r}
   else if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Réside dans la section","Lieu de résidence","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Classe / niveau d'études","Classe d'examen","Établissement","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
-    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.resideSection===true?"Oui":m.resideSection===false?"Non":"",m.residence,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,scolaire(m.profession)?m.classe:"",examOf(m),m.etablissement,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameOf(m.creePar||m._uid),when(m.creeLe),m.observations])}}
+    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.resideSection===true?"Oui":m.resideSection===false?"Non":"",m.residence,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,scolaire(m.profession)?m.classe:"",examOf(m),m.etablissement,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameX(m.creePar||m._uid),when(m.creeLe),m.observations])}}
   else if(kind==="ex"||kind==="sco"){rows=[["Examen","Classe","N°","Prénom","Nom","Sexe","Date de naissance","Téléphone","Section","Quartier / Village","Établissement","Recensé par"]];
     const ord=Object.keys(NIV_CLASSE);
     const list=visibleMembers().filter(m=>kind==="ex"?examOf(m):scolaire(m.profession)).sort((a,b)=>examOf(a).localeCompare(examOf(b),"fr")||(ord.indexOf(a.classe)-ord.indexOf(b.classe))||(a.section||"").localeCompare(b.section||"","fr")||(a.nom||"").localeCompare(b.nom||"","fr"));
     if(!list.length){toast(kind==="ex"?"Aucun membre en classe d'examen pour l'instant.":"Aucun élève ni étudiant recensé pour l'instant.");return}
-    for(const m of list)rows.push([examOf(m),m.classe,m.numero,m.prenom,m.nom,m.sexe,dmy(m.naissance),m.telephone,m.section,m.quartier,m.etablissement,nameOf(m.creePar||m._uid)])}
+    for(const m of list)rows.push([examOf(m),m.classe,m.numero,m.prenom,m.nom,m.sexe,dmy(m.naissance),m.telephone,m.section,m.quartier,m.etablissement,nameX(m.creePar||m._uid)])}
   else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le"]];
-    for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameOf(p.enregistrePar||p._uid),when(p.creeLe)])}}
+    for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameX(p.enregistrePar||p._uid),when(p.creeLe)])}}
   const txt="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
-  S.dl.save({filename:({m:"membres",p:"versements",ex:"classes-examen",sco:"eleves-etudiants",se:"seances-presences",as:"assiduite-membres"}[kind])+"-dmwm-"+today()+".csv",data:txt});
+  S.dl.save({filename:({m:"membres",p:"versements",ex:"classes-examen",sco:"eleves-etudiants",se:"seances-presences",as:"assiduite-membres",rs:"presences-par-section",b:"bureaux"}[kind])+(["se","as","rs"].includes(kind)?"-"+(S.pyear||CY):"")+"-dmwm-"+today()+".csv",data:txt});
 }
 
 /* ---------- confirm ---------- */
@@ -1033,6 +1055,8 @@ document.addEventListener("click",async ev=>{
   if(a==="seAll"||a==="seNone")markAll(a==="seAll"?"P":"A");
   if(a==="seDel")delSe();
   if(a==="csvSe")csv(S.psub==="as"?"as":"se");
+  if(a==="csvRs")csv("rs");if(a==="csvB")csv("b");
+  if(a==="csvRsAll")csv("rs",true);if(a==="csvSeAll")csv("se",true);if(a==="csvAsAll")csv("as",true);if(a==="csvBAll")csv("b",true);
   if(a==="csvM")csv("m");if(a==="csvP")csv("p");if(a==="csvEx")csv("ex");if(a==="csvSco")csv("sco");
 });
 document.addEventListener("keydown",ev=>{const t=ev.target.closest&&ev.target.closest("tr[data-open],tr[data-se]");if(t&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();if(t.dataset.se)openSe(t.dataset.se);else openView(t.dataset.open)}});
