@@ -169,10 +169,12 @@ tr[data-se]{cursor:pointer}
   <div class="dh"><h3 id="seTitle">Nouvelle séance</h3><button type="button" class="btn" data-close>Fermer</button></div>
   <div class="db"><div class="grid">
     <div id="seSecRow"><label for="se_sec">Section</label><select id="se_sec"></select></div>
-    <div><label for="se_act">Programme / activité</label><select id="se_act" required></select></div>
-    <div><label for="se_date">Date</label><input id="se_date" type="date" required></div>
-    <div><label for="se_theme">Thème / observations (facultatif)</label><input id="se_theme"></div>
+    <div><label for="se_act">Programme / activité</label><input id="se_act" required maxlength="120" autocomplete="off"></div>
+    <div class="w"><label for="se_theme">Thème / observations (facultatif)</label><input id="se_theme"></div>
   </div>
+  <div id="seWhenRow" style="margin-top:14px"><span class="lab">Quand a eu lieu l'activité ?</span><div class="seg"><label><input type="radio" name="sewhen" value="now"><span>Maintenant — date et heure automatiques</span></label><label><input type="radio" name="sewhen" value="apres"><span>Saisie après l'activité</span></label></div></div>
+  <div class="grid" id="seDT" hidden style="margin-top:10px"><div><label for="se_date">Date de l'activité</label><input id="se_date" type="date"></div><div><label for="se_heure">Heure de l'activité</label><input id="se_heure" type="time"></div></div>
+  <p class="mute" id="seWhen" style="margin:10px 0 0"></p>
   <div class="bar" style="margin:16px 0 6px"><h2 style="margin:0;flex:1">Présences</h2><span class="tag" id="seCount"></span></div>
   <div class="bar" style="margin:0 0 6px"><input id="seQ" type="search" placeholder="Chercher un membre" aria-label="Chercher un membre" style="flex:1"><button type="button" class="btn" data-act="seAll">Tous présents</button><button type="button" class="btn" data-act="seNone">Tous absents</button></div>
   <p class="mute" id="seHint" style="margin:4px 0"></p>
@@ -283,8 +285,7 @@ const secQuotas=y=>(((S.reg&&S.reg.quotas)||{}).sections||{})[y]||{};
 const secQuota=(sec,y)=>+secQuotas(y)[sec]||0;
 const locQuota=y=>SEC_NAMES.reduce((t,s)=>t+secQuota(s,y),0);
 const mjOf=(m,y)=>+((m.mj||{})[y])||0;
-const ACT_DEF=["Kourel / Zikr hebdomadaire","Causerie religieuse","Réunion de section","Set-setal (investissement humain)","Ziarra","Gamou / Magal"];
-const activites=()=>Array.isArray(S.reg.activites)&&S.reg.activites.filter(Boolean).length?S.reg.activites.filter(Boolean):[...ACT_DEF];
+
 const CY=String(new Date().getFullYear());
 const resideTxt=m=>m.resideSection===true?"Dans la section":m.resideSection===false?"Hors section"+(m.residence?" — "+m.residence:""):"";
 
@@ -315,7 +316,7 @@ S.dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([
 const dnull=v=>v?v:null;
 function memFromRow(r){return{_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
 function memToRow(d){return{prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,classe:d.classe||"",etablissement:d.etablissement||"",naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null,reside_section:d.resideSection,residence:d.residence||""}}
-function seFromRow(r){return{id:r.id,section:r.section,activite:r.activite,date:String(r.date||"").slice(0,10),theme:r.theme||"",presents:r.presents||[],excuses:r.excuses||[],creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function seFromRow(r){return{id:r.id,section:r.section,activite:r.activite,date:String(r.date||"").slice(0,10),heure:r.heure||"",theme:r.theme||"",presents:r.presents||[],excuses:r.excuses||[],creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
 function payFromRow(r,owner){return{_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
 function agentFromProf(p){return{section:p.section||"",actif:p.statut==="actif",statut:p.statut,nomComplet:p.nom_complet||"",telephone:p.telephone||"",depuis:p.approuve_le,note:p.note||"",email:p.email||""}}
 async function fetchAll(table){
@@ -555,8 +556,7 @@ function regView(){
   return`<div class="card f" style="max-width:640px"><p class="mute" style="margin-top:0">Le quota annuel n'est pas fixé ici : chaque membre a son propre quota, noté sur sa fiche ou au moment de son premier versement.</p>
   <h2 style="margin-top:0">Autres types de versement</h2><p class="mute">Les engagements personnels en plus du quota annuel et de l'engagement MJ (par exemple une collecte pour un événement). Un type par ligne. Ils apparaîtront comme choix lors d'un versement, à côté de « Autre ».</p>
   <form id="fTypes"><label for="g_types">Types</label><textarea id="g_types" rows="5">${esc(types.join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les types</button></div></form>
-  <h2>Programmes et activités (présences)</h2><p class="mute">Les activités dont on suit les présences dans chaque section (par exemple : kourel, causerie, réunion…). Une activité par ligne, dans l'ordre d'affichage.</p>
-  <form id="fActs"><label for="g_acts">Activités</label><textarea id="g_acts" rows="6">${esc(activites().join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les activités</button></div></form>
+
   <h2>Postes des bureaux</h2><p class="mute">Liste des fonctions proposées au recensement et dans les bureaux (section, localité, conseil), dans l'ordre d'affichage. Un poste par ligne. « Membre » est toujours proposé en plus.</p>
   <form id="fPostes"><label for="g_postes">Postes</label><textarea id="g_postes" rows="10">${esc(postes().filter(p=>p!=="Membre").join("\n"))}</textarea><div class="acts"><button class="btn p">Enregistrer les postes</button></div></form></div>`;
 }
@@ -584,7 +584,7 @@ function adminView(){
     <li>La personne clique sur <b>Créer mon compte</b>, choisit sa section et son mot de passe.</li>
     <li>Ici, dans <b>Agents</b> : vérifiez la section et cliquez sur <b>Autoriser</b>.</li></ol>
     <h2>Retirer un agent</h2><p>Dans <b>Agents › Gérer</b> : <b>Suspendre</b> (temporaire) ou <b>Retirer l'agent</b>. Il ne voit plus rien dès que vous confirmez. Ses saisies restent dans le registre.</p>
-    <h2>Suivi des présences</h2><p>Onglet <b>Présences</b> › <b>Nouvelle séance</b> après chaque programme : choisissez l'activité et la date, puis marquez chaque membre <b>Présent</b>, <b>Excusé</b> ou <b>Absent</b> (le bouton <b>Tous présents</b> fait gagner du temps). L'onglet <b>Assiduité des membres</b> donne le taux de présence de chacun. La liste des activités se règle dans <b>Administration › Paramètres</b>.</p>
+    <h2>Suivi des présences</h2><p>Onglet <b>Présences</b> › <b>Nouvelle séance</b> après chaque programme : écrivez le nom du programme ou de l'activité, puis marquez chaque membre <b>Présent</b>, <b>Excusé</b> ou <b>Absent</b> (le bouton <b>Tous présents</b> fait gagner du temps). La date et l'heure sont relevées automatiquement ; si vous saisissez après l'activité, choisissez <b>Saisie après l'activité</b> et indiquez la date et l'heure où elle a eu lieu. L'onglet <b>Assiduité des membres</b> donne le taux de présence de chacun.</p>
     <h2>Mot de passe oublié par un agent</h2><p>Dans <b>Agents › Gérer</b>, bouton <b>Mot de passe provisoire</b> : l'application propose un mot de passe (modifiable), vous l'enregistrez et le communiquez à l'agent. Il le remplace ensuite par le sien dans <b>Mon compte</b>. Le bouton <b>Envoyer un lien de mot de passe</b> ne marche que si l'envoi d'e-mails est configuré dans Supabase.</p>
     <h2>Ce que la base garantit</h2><ul style="padding-left:20px;margin:0"><li>Les règles de sécurité sont appliquées par la base Supabase elle-même, pas seulement par l'application.</li><li>Vous seul voyez toutes les sections et tous les agents.</li><li>Un agent ne voit et ne modifie que ses propres saisies, et ne peut ni s'autoriser lui-même ni changer de section.</li><li>L'auteur, la date, l'heure et le numéro de reçu sont fixés par le serveur : ils ne peuvent pas être falsifiés.</li><li>Un compte créé par un inconnu reste « en attente » et ne voit rien tant que vous ne l'avez pas autorisé.</li></ul></div>
     <div class="card" style="max-width:720px;margin-top:16px">${pwdForm()}</div>`;
@@ -769,7 +769,7 @@ function presTxt(m){const list=[...S.seances.values()].filter(se=>se.section===m
   for(const se of list){const inP=se.presents.includes(m._id),inE=se.excuses.includes(m._id);if(!inP&&!inE&&dayOf(m.creeLe)>se.date)continue;n++;if(inP)p++;else if(inE)e++}
   return n?`${p} présence${p>1?"s":""} sur ${n} séance${n>1?"s":""} (${Math.round(p/n*100)} %)${e?`, ${e} absence${e>1?"s":""} excusée${e>1?"s":""}`:""}`:""}
 function presView(){
-  const adm=S.mode==="admin",ms=visibleMembers(),byId=memById(),list=presList(),acts=[...new Set([...activites(),...[...S.seances.values()].map(s=>s.activite)])];
+  const adm=S.mode==="admin",ms=visibleMembers(),byId=memById(),list=presList(),acts=[...new Set([...S.seances.values()].map(s=>s.activite))].sort((a,b)=>a.localeCompare(b,"fr"));
   if(!presYears().includes(S.pyear))S.pyear=CY;
   let out=S.seErr?`<div class="note">${esc(S.seErr)}</div>`:"";
   out+=`<div class="hero"><button class="btn p big" data-act="newSe"${S.seErr?" disabled":""}>+ Nouvelle séance</button><span class="mute">Notez qui était présent à chaque programme ou activité${adm?" des sections":" de la section "+esc(S.agent.section)}.</span></div>`;
@@ -787,21 +787,27 @@ function presView(){
   const agg=(key)=>{const g=new Map();list.forEach((se,i)=>{const k=se[key],o=g.get(k)||{n:0,p:0,t:0};o.n++;o.p+=st[i].p;o.t+=st[i].tot;g.set(k,o)});return[...g.entries()]};
   const sumTbl=(title,rows)=>`<div><h2>${title}</h2><table><thead><tr><th></th><th class="r">Séances</th><th class="r">Présence</th></tr></thead><tbody>${rows.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="r">${o.n}</td><td class="r">${o.t?Math.round(o.p/o.t*100):0} %</td></tr>`).join("")}</tbody></table></div>`;
   out+=`<div class="grid">${sumTbl("Par activité",agg("activite"))}${adm&&!S.psec?sumTbl("Par section",agg("section")):""}</div>`;
-  out+=`<h2>Séances</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Activité</th>${adm?"<th>Section</th>":""}<th class="r">Présents</th><th class="r">Excusés</th><th class="r">Taux</th><th>Noté par</th></tr></thead><tbody>${list.map((se,i)=>`<tr tabindex="0" data-se="${esc(se.id)}"><td>${esc(dmy(se.date))}</td><td><b>${esc(se.activite)}</b>${se.theme?`<br><span class="mute">${esc(se.theme)}</span>`:""}</td>${adm?`<td>${esc(se.section)}</td>`:""}<td class="r">${st[i].p} / ${st[i].tot}</td><td class="r">${st[i].e}</td><td class="r">${st[i].pct} %</td><td>${esc(nameOf(se.creePar))}</td></tr>`).join("")}</tbody></table></div>`;
+  out+=`<h2>Séances</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Activité</th>${adm?"<th>Section</th>":""}<th class="r">Présents</th><th class="r">Excusés</th><th class="r">Taux</th><th>Noté par</th></tr></thead><tbody>${list.map((se,i)=>`<tr tabindex="0" data-se="${esc(se.id)}"><td>${esc(dmy(se.date))}${se.heure?`<br><span class="mute">${esc(se.heure)}</span>`:""}</td><td><b>${esc(se.activite)}</b>${se.theme?`<br><span class="mute">${esc(se.theme)}</span>`:""}</td>${adm?`<td>${esc(se.section)}</td>`:""}<td class="r">${st[i].p} / ${st[i].tot}</td><td class="r">${st[i].e}</td><td class="r">${st[i].pct} %</td><td>${esc(nameOf(se.creePar))}${dayOf(se.creeLe)!==se.date?`<br><span class="mute">saisie le ${esc(dmy(dayOf(se.creeLe)))}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`;
   return out;
 }
 function openSe(id){
   const se=id?S.seances.get(id):null;if(id&&!se)return;const adm=S.mode==="admin";
   S.seDraft={id:se?se.id:null,orig:se,marks:new Map()};
   if(se){se.presents.forEach(x=>S.seDraft.marks.set(x,"P"));se.excuses.forEach(x=>S.seDraft.marks.set(x,"E"))}
-  $("seTitle").textContent=se?"Séance du "+dmy(se.date):"Nouvelle séance";
+  $("seTitle").textContent=se?"Séance du "+dmy(se.date)+(se.heure?" à "+se.heure:""):"Nouvelle séance";
+  $("seWhenRow").hidden=!!se;document.querySelectorAll('input[name=sewhen]').forEach(r=>r.checked=r.value==="now");
+  $("se_date").max=today();$("se_date").value=se?se.date:"";$("se_heure").value=se?se.heure:"";
+  $("seWhen").textContent=se?"Notée le "+when(se.creeLe)+" par "+nameOf(se.creePar)+"."+(se.modifieLe?" Modifiée le "+when(se.modifieLe)+" par "+nameOf(se.modifiePar)+".":""):"";
+  toggleSeWhen();
   $("seSecRow").hidden=!adm;$("se_sec").innerHTML=opts(SEC_NAMES,se?se.section:(S.psec||SEC_NAMES[0]));
-  const al=activites();if(se&&!al.includes(se.activite))al.push(se.activite);
-  $("se_act").innerHTML=`<option value="">—</option>`+opts(al,se?se.activite:(S.pact||""));
-  $("se_date").value=se?se.date:today();$("se_date").max=today();$("se_theme").value=se?se.theme:"";$("seQ").value="";
+  $("se_act").value=se?se.activite:"";$("se_theme").value=se?se.theme:"";$("seQ").value="";
   $("seDel").hidden=!se||!(adm||se.creePar===S.me);
   formErr($("fSe"),"");drawSe();$("dSe").showModal();
 }
+function toggleSeWhen(){const ed=!!(S.seDraft&&S.seDraft.id),ap=ed||(document.querySelector('input[name=sewhen]:checked')||{}).value==="apres";
+  $("seDT").hidden=!ap;$("se_date").required=ap;$("se_heure").required=ap;
+  if(ap&&!ed&&!$("se_date").value)$("se_date").value=today();
+  if(!ed)$("seWhen").textContent=ap?"Indiquez la date et l'heure où l'activité a eu lieu. Le moment réel de votre saisie est aussi conservé.":"La date et l'heure exactes seront relevées automatiquement au moment où vous cliquez sur « Enregistrer »."}
 const seSec=()=>S.mode==="admin"?$("se_sec").value:(S.seDraft&&S.seDraft.orig?S.seDraft.orig.section:S.agent.section);
 function drawSe(){
   const sec=seSec(),ms=visibleMembers().filter(m=>m.section===sec).sort((a,b)=>(a.nom||"").localeCompare(b.nom||"","fr")||(a.prenom||"").localeCompare(b.prenom||"","fr"));
@@ -816,14 +822,16 @@ function countSe(){const sec=seSec(),ids=new Set(visibleMembers().filter(m=>m.se
   $("seCount").textContent=`${p} présent${p>1?"s":""}${e?` · ${e} excusé${e>1?"s":""}`:""} sur ${ids.size}`}
 function markAll(v){document.querySelectorAll("#seList .att:not([hidden])").forEach(r=>{const i=r.querySelector(`input[value="${v}"]`);if(i){i.checked=true;const id=i.name.slice(2);if(v==="A")S.seDraft.marks.delete(id);else S.seDraft.marks.set(id,v)}});countSe()}
 async function saveSe(){
-  const dr=S.seDraft,f=$("fSe");if(!dr)return;const sec=seSec(),act=$("se_act").value,date=$("se_date").value;
-  if(!act){formErr(f,"Choisissez le programme ou l'activité.");return}if(!date){formErr(f,"Indiquez la date.");return}
-  if(date>today()){formErr(f,"La date ne peut pas être dans le futur.");return}
+  const dr=S.seDraft,f=$("fSe");if(!dr)return;const sec=seSec(),act=$("se_act").value.replace(/\s+/g," ").trim();
+  if(!act){formErr(f,"Indiquez le programme ou l'activité.");$("se_act").focus();return}
+  const ap=!!dr.id||(document.querySelector('input[name=sewhen]:checked')||{}).value==="apres",dd=$("se_date").value,hh=$("se_heure").value.slice(0,5);
+  if(ap){if(!dd||!hh){formErr(f,"Indiquez la date et l'heure de l'activité.");return}
+    if(dd+"T"+hh>today()+"T"+hhmm()){formErr(f,"La date et l'heure ne peuvent pas être dans le futur.");return}}
   const ids=new Set(visibleMembers().filter(m=>m.section===sec).map(m=>m._id)),o=dr.orig;
   // On garde les membres notés par d'autres (non visibles ici).
   const keep=k=>o&&o.section===sec?o[k].filter(x=>!ids.has(x)):[];
   const P=[...keep("presents")],E=[...keep("excuses")];for(const[id,v]of dr.marks)if(ids.has(id)){if(v==="P")P.push(id);else if(v==="E")E.push(id)}
-  const row={activite:act,date,theme:$("se_theme").value.trim(),presents:P,excuses:E};if(S.mode==="admin")row.section=sec;else if(!o)row.section=sec;
+  const row={...(ap?{date:dd,heure:hh}:{}),activite:act,theme:$("se_theme").value.trim(),presents:P,excuses:E};if(S.mode==="admin")row.section=sec;else if(!o)row.section=sec;
   const r=await write(()=>dr.id?sb.from("seances").update(row).eq("id",dr.id).select():sb.from("seances").insert(row).select(),dr.id?"Séance mise à jour.":"Séance enregistrée : "+P.length+" présent"+(P.length>1?"s":"")+".");
   if(r){S.seDraft=null;$("dSe").close()}
 }
@@ -834,7 +842,7 @@ function presRows(kind){const ms=visibleMembers(),byId=memById(),list=presList()
     return[["N°","Prénom","Nom","Section","Téléphone","Séances","Présent","Excusé","Absent","Taux de présence (%)"],...rows.map(r=>[r.m.numero,r.m.prenom,r.m.nom,r.m.section,r.m.telephone,r.n,r.p,r.e,r.a,r.pct])]}
   if(!list.length){toast("Aucune séance notée pour ces critères.");return null}
   const nm=id=>{const m=byId.get(id);return m?fullName(m):""};
-  return[["Date","Section","Activité","Thème / observations","Présents","Excusés","Absents","Attendus","Taux (%)","Noms des présents","Noms des excusés","Noté par"],...list.map(se=>{const s=seStats(se,ms,byId);return[dmy(se.date),se.section,se.activite,se.theme,s.p,s.e,s.a,s.tot,s.pct,se.presents.map(nm).filter(Boolean).join(", "),se.excuses.map(nm).filter(Boolean).join(", "),nameOf(se.creePar)]})]}
+  return[["Date","Heure","Section","Activité","Thème / observations","Présents","Excusés","Absents","Attendus","Taux (%)","Noms des présents","Noms des excusés","Noté par","Saisi le"],...list.map(se=>{const s=seStats(se,ms,byId);return[dmy(se.date),se.heure,se.section,se.activite,se.theme,s.p,s.e,s.a,s.tot,s.pct,se.presents.map(nm).filter(Boolean).join(", "),se.excuses.map(nm).filter(Boolean).join(", "),nameOf(se.creePar),when(se.creeLe)]})]}
 
 /* ---------- member view ---------- */
 function openView(key){
@@ -1043,6 +1051,7 @@ document.addEventListener("change",ev=>{const t=ev.target;
   if(t.name==="reside"||t.id==="m_section")toggleRes();
   if(t.id==="psec"){S.psec=t.value;render()}if(t.id==="pact"){S.pact=t.value;render()}if(t.id==="pyear"){S.pyear=t.value;render()}
   if(t.id==="se_sec")drawSe();
+  if(t.name==="sewhen")toggleSeWhen();
   if(t.name&&t.name.startsWith("a_")&&S.seDraft){const id=t.name.slice(2);if(t.value==="A")S.seDraft.marks.delete(id);else S.seDraft.marks.set(id,t.value);countSe()}});
 const pwOk=(f,a,b)=>{if(a.length<8){formErr(f,"Le mot de passe doit faire au moins 8 caractères.");return false}if(a!==b){formErr(f,"Les deux mots de passe ne sont pas identiques.");return false}return true};
 document.addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector(".btn.p");if(btn)btn.disabled=true;formErr(f,"");
@@ -1062,7 +1071,7 @@ document.addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.tar
     if(f.id==="fMem")await saveMem();
     if(f.id==="fPay")await savePay();
     if(f.id==="fSe")await saveSe();
-    if(f.id==="fActs"){const list=[...new Set($("g_acts").value.split("\n").map(s=>s.trim()).filter(Boolean))];await write(()=>sb.from("reglages").update({activites:list}).eq("id",1).select(),"Activités enregistrées.")}
+
     if(f.id==="fPw"){const v=$("pwIn").value.trim(),id=S.pwFor;if(v.length<8){formErr(f,"Le mot de passe doit faire au moins 8 caractères.");return}
       const{error}=await sb.rpc("mdp_provisoire",{agent:id,mdp:v});
       if(error){formErr(f,/function|schema cache/i.test(error.message)?"Fonction absente de la base : lancez supabase/mot-de-passe-provisoire.sql dans Supabase.":"Refusé : "+error.message);return}
