@@ -111,7 +111,8 @@ Sur GitHub, ouvrez le fichier, cliquez sur le crayon ✏️, modifiez, puis cliq
 
 **Un agent a oublié son mot de passe**
 
-- *Sans configuration d'e-mail*, vous fixez vous-même un mot de passe provisoire. Dans Supabase › **SQL Editor**, lancez la requête ci-dessous, puis communiquez ce mot de passe à l'agent. Il pourra le changer dans **Mon compte**.
+- *Le plus simple* : dans **Administration** › **Agents** › **Gérer**, cliquez sur **Mot de passe provisoire**. L'application propose un mot de passe (vous pouvez le modifier) ; enregistrez-le et communiquez-le à l'agent. Il le remplacera par le sien dans **Mon compte**. (Ce bouton utilise la fonction de `supabase/mot-de-passe-provisoire.sql`, déjà incluse dans `schema.sql`.)
+- *En secours, directement dans Supabase* › **SQL Editor** :
 
   ```sql
   update auth.users
@@ -122,6 +123,27 @@ Sur GitHub, ouvrez le fichier, cliquez sur le crayon ✏️, modifiez, puis cliq
 - *Pour des e-mails automatiques* (le lien « Mot de passe oublié » et le bouton **Envoyer un lien de mot de passe**) :
   1. Créez un compte d'envoi d'e-mails gratuit, par exemple Brevo ou Resend.
   2. Saisissez ses paramètres dans Supabase › **Project Settings** › **Authentication** › **SMTP Settings**.
+
+**Résidence et présences (ajout de décembre 2026)**
+
+(Déjà fait pour votre base le 14/12/2026.) Pour une autre base installée avant cet ajout, lancez une fois `supabase/residence-presences.sql` dans Supabase › **SQL Editor** (sans effet sur les données existantes).
+
+- **Résidence** : au recensement, on indique si le membre réside dans sa section ; sinon, on précise où (ville, village ou pays). Filtre « Résidant hors section » dans l'onglet Membres.
+- **Exports** : dans **Administration** › **Données et exports**, résumé des présences par section, toutes les séances, assiduité des membres (classées par section) et liste des bureaux. L'onglet Présences exporte ce qui est affiché (selon les filtres) ; l'onglet Bureaux exporte les bureaux.
+- **Présences** : onglet **Présences** › **Nouvelle séance**. L'agent écrit lui-même le nom du programme ou de l'activité ; la date et l'heure exactes sont relevées automatiquement par le serveur (heure de Dakar). Si la saisie se fait après l'activité, l'agent choisit **Saisie après l'activité** et indique la date et l'heure où elle a eu lieu (jamais dans le futur, au plus un an avant) ; le moment réel de la saisie et son auteur restent enregistrés. Chaque agent note les séances de sa section ; vous voyez toutes les sections.
+
+**Fonctionnement sans connexion internet (ajout du 15/12/2026)**
+
+Fichiers à mettre sur GitHub : `index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`. (Base déjà mise à jour le 15/12/2026.) Pour garder la date et l'heure réelles des saisies faites hors connexion, une autre base doit lancer une fois `supabase/hors-connexion.sql` dans Supabase › **SQL Editor** (déjà inclus dans `schema.sql`). Sans lui, tout fonctionne, mais une saisie hors connexion prend l'heure de son envoi.
+
+- **Première fois** : chaque agent ouvre le site et se connecte **avec internet** sur son téléphone. Ensuite l'application s'ouvre même sans réseau. Sur Android, menu de Chrome › **Ajouter à l'écran d'accueil** pour l'avoir comme une application.
+- **Hors connexion** on peut recenser, modifier une fiche, enregistrer un versement, fixer un quota ou un engagement MJ, et noter une séance de présences. Un bandeau indique « Hors connexion » et « N en attente d'envoi ».
+- **Au retour d'internet**, les saisies partent toutes seules (ou bouton **Envoyer**). Le serveur vérifie toujours les droits et enregistre le nom de l'agent : la sécurité est la même qu'en ligne. Une saisie refusée (agent suspendu, par exemple) est signalée en rouge en haut de l'écran.
+- **Reçus** : un versement hors connexion a un reçu « PROVISOIRE-… » ; le numéro définitif est attribué à l'envoi et visible ensuite dans l'onglet Cotisations.
+- **Dates** : la date et l'heure de l'appareil sont gardées si la saisie date de 30 jours au plus ; au-delà, c'est la date d'envoi. Le numéro de membre est attribué à l'envoi.
+- **Session expirée** : si l'application affiche « Session expirée · Se reconnecter », l'agent se reconnecte avec le même compte ; ses saisies en attente sont gardées et envoyées ensuite.
+- **Ne pas se déconnecter** avec des saisies en attente : la déconnexion efface les données de l'appareil (l'application prévient avant).
+- **En ligne seulement** : gestion des agents, réglages et suppressions.
 
 **Limites de l'offre gratuite**
 

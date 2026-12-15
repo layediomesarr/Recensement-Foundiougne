@@ -6,6 +6,9 @@
 <title>Recensement DMWM Foundiougne</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#9b2f17">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -118,7 +121,10 @@ tr[data-se]{cursor:pointer}
 #rimg{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
-.chip.b{border:0;color:#fff;cursor:pointer;font:inherit;font-size:14px;min-height:32px}.chip.b:hover{background:rgba(0,0,0,.38)}
+.chip.b{border:0;color:#fff;cursor:pointer;font:inherit;font-size:14px;min-height:32px}
+.chip.off{background:#f6d6a8;color:#5a3300;font-weight:700}.chip.wait{background:#fff3c4;color:#5a3300;font-weight:700}.chip.bad{background:#ffd2cc;color:#7a1300;font-weight:700}
+button.chip.wait,button.chip.bad{border:0;cursor:pointer;font:inherit;font-size:14px;min-height:32px}
+.tag.p{background:#fff3c4;color:#5a3300}.chip.b:hover{background:rgba(0,0,0,.38)}
 .scroll{overflow-x:auto}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.badge{width:58px;height:58px}.badge img{width:48px;height:48px}.grid,.facts{grid-template-columns:1fr}.big{width:100%}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
@@ -215,7 +221,7 @@ tr[data-se]{cursor:pointer}
   <div class="db"><p id="pwWho" style="margin-top:0;font-weight:700"></p><label for="pwIn">Nouveau mot de passe (8 caractères minimum)</label><input id="pwIn" type="text" minlength="8" required autocomplete="off" spellcheck="false"><p class="mute">Notez-le et communiquez-le à l'agent. Il pourra le remplacer par le sien dans <b>Mon compte</b>.</p>
   <div class="acts"><button type="button" class="btn" id="pwGen">Proposer un autre</button><button class="btn p">Enregistrer</button></div></div></form></dialog>
 
-<dialog id="dAsk"><div class="db"><p id="askTxt" style="font-size:17px;margin-top:6px"></p><div class="acts"><button class="btn" data-close>Annuler</button><button class="btn p" id="askOk">Confirmer</button></div></div></dialog>
+<dialog id="dAsk"><div class="db"><p id="askTxt" style="font-size:17px;margin-top:6px;white-space:pre-line"></p><div class="acts"><button class="btn" data-close>Annuler</button><button class="btn p" id="askOk">Confirmer</button></div></div></dialog>
 
 <div id="toast" role="status"></div>
 
@@ -315,10 +321,10 @@ const sb=CONFIG_OK?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSes
 S.db=sb;
 S.dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}};
 const dnull=v=>v?v:null;
-function memFromRow(r){return{_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function memFromRow(r){return{pending:!!r._pending,_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
 function memToRow(d){return{prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,classe:d.classe||"",etablissement:d.etablissement||"",naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null,reside_section:d.resideSection,residence:d.residence||""}}
-function seFromRow(r){return{id:r.id,section:r.section,activite:r.activite,date:String(r.date||"").slice(0,10),heure:r.heure||"",theme:r.theme||"",presents:r.presents||[],excuses:r.excuses||[],creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
-function payFromRow(r,owner){return{_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
+function seFromRow(r){return{pending:!!r._pending,id:r.id,section:r.section,activite:r.activite,date:String(r.date||"").slice(0,10),heure:r.heure||"",theme:r.theme||"",presents:r.presents||[],excuses:r.excuses||[],creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function payFromRow(r,owner){return{pending:!!r._pending,_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
 function agentFromProf(p){return{section:p.section||"",actif:p.statut==="actif",statut:p.statut,nomComplet:p.nom_complet||"",telephone:p.telephone||"",depuis:p.approuve_le,note:p.note||"",email:p.email||""}}
 async function fetchAll(table){
   const out=[];
@@ -326,48 +332,119 @@ async function fetchAll(table){
   return out;
 }
 let loading=null,again=false;
+/* ---------- hors connexion : copie locale des données + file d'attente des saisies ---------- */
+const OFF={db:null,q:[],qFor:null,raw:null,syncing:null};
+const isNet=e=>!navigator.onLine||/failed to fetch|networkerror|network request|load failed|fetch failed|timed? ?out|err_internet|err_network|err_name/i.test(String((e&&(e.message||e.details||e.hint))||e||""));
+function idb(){return OFF.db||(OFF.db=new Promise((res,rej)=>{const r=indexedDB.open("dmwm-hors-connexion",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+const kvTx=async(mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("kv",mode),rq=fn(t.objectStore("kv"));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+const kvGet=k=>kvTx("readonly",s=>s.get(k)).catch(()=>null);
+const kvSet=(k,v)=>kvTx("readwrite",s=>s.put(v,k)).catch(()=>null);
+const kvDel=k=>kvTx("readwrite",s=>s.delete(k)).catch(()=>null);
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+async function qLoad(me){if(OFF.qFor===me)return;OFF.q=(await kvGet("q:"+me))||[];OFF.qFor=me}
+const qSave=()=>OFF.qFor?kvSet("q:"+OFF.qFor,OFF.q):null;
+const qPending=()=>OFF.q.filter(o=>!o.err).length,qFailed=()=>OFF.q.filter(o=>o.err);
+// Applique les saisies en attente sur la copie des données (affichage immédiat).
+function withQueue(raw,q){
+  if(!q.length)return raw;
+  const adm=!!raw.prof&&raw.prof.role==="admin",asec=raw.prof&&raw.prof.section;
+  const r={...raw,mr:raw.mr.map(x=>({...x})),pr:raw.pr.slice(),sr:raw.sr.map(x=>({...x}))},T={membres:r.mr,paiements:r.pr,seances:r.sr};
+  for(const op of q){if(op.err)continue;const arr=T[op.table];if(!arr)continue;
+    if(op.op==="insert"){if(arr.some(x=>x.id===op.id))continue;
+      const row={...op.vals,id:op.id,cree_le:op.ts,_pending:true};
+      if(op.table==="membres"){row.cree_par=raw.me;row.numero=row.numero||"";row.quotas=row.quotas||{};row.mj=row.mj||{};if(!adm)row.section=asec}
+      if(op.table==="paiements"){const mb=r.mr.find(x=>x.id===row.membre_id);row.enregistre_par=raw.me;row.section=mb?mb.section:"";row.recu="PROVISOIRE-"+op.id.slice(0,6).toUpperCase()}
+      if(op.table==="seances"){row.cree_par=raw.me;if(!adm)row.section=asec}
+      arr.push(row)}
+    else{const x=arr.find(y=>y.id===op.id);if(x)Object.assign(x,op.vals,{_pending:true})}}
+  return r}
+async function fetchRaw(me){
+  const{data:prof,error:pe}=await sb.from("profiles").select("*").eq("id",me).maybeSingle();if(pe)throw pe;
+  const rg=await sb.from("reglages").select("*").eq("id",1).maybeSingle();if(rg.error)throw rg.error;
+  const isAdmin=!!prof&&prof.role==="admin"&&prof.statut==="actif",isAgent=!!prof&&prof.role==="agent"&&prof.statut==="actif"&&!!prof.section;
+  const raw={me,prof,reg:rg.data||{},profiles:null,mr:[],pr:[],sr:[],seErr:""};
+  if(isAdmin)raw.profiles=await fetchAll("profiles");
+  if(isAdmin||isAgent){[raw.mr,raw.pr]=await Promise.all([fetchAll("membres"),fetchAll("paiements")]);
+    try{raw.sr=await fetchAll("seances")}catch(e){if(isNet(e))throw e;raw.seErr="Le suivi des présences n'est pas encore activé dans la base (lancez supabase/residence-presences.sql dans Supabase)."}}
+  return raw}
+function applyRaw(raw){
+  const prof=raw.prof;S.prof=prof;S.myName=(prof&&prof.nom_complet)||"";
+  const isAdmin=!!prof&&prof.role==="admin"&&prof.statut==="actif",isAgent=!!prof&&prof.role==="agent"&&prof.statut==="actif"&&!!prof.section;
+  const mode=isAdmin?"admin":isAgent?"agent":"attente";
+  if(mode!==S.mode){S.mode=mode;S.tab=isAdmin?"bord":"membres"}
+  S.agent=prof?agentFromProf(prof):null;S.myProfil={nomComplet:S.myName,telephone:(prof&&prof.telephone)||""};
+  S.reg=raw.reg||{};if(raw.names)S.names={...raw.names,...S.names};
+  if(isAdmin){S.agents=new Map();S.demandes=new Map();S.anciens=new Map();
+    for(const p of raw.profiles||[]){S.names[p.id]=p.nom_complet||p.email||"";if(p.role==="admin")continue;
+      if(p.statut==="attente")S.demandes.set(p.id,{nomComplet:p.nom_complet,section:p.section_demandee||"",telephone:p.telephone,creeLe:p.cree_le,email:p.email});
+      else if(p.statut==="actif"||p.statut==="suspendu")S.agents.set(p.id,agentFromProf(p));
+      else S.anciens.set(p.id,agentFromProf(p))}}
+  if(isAdmin||isAgent){const owner=new Map(raw.mr.map(r=>[r.id,r.cree_par]));
+    S.members=new Map(raw.mr.map(r=>{const m=memFromRow(r);return[m._uid+"|"+m._id,m]}));
+    S.pays=new Map(raw.pr.map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
+    S.seErr=raw.seErr||"";S.seances=new Map(raw.sr.map(r=>[r.id,seFromRow(r)]))}
+  else{S.members=new Map();S.pays=new Map();S.seances=new Map()}}
 function loadAll(){
   if(!S.me)return Promise.resolve();
   if(loading){again=true;return loading}
   loading=(async()=>{
     const me=S.me;
     try{
-      const{data:prof,error:pe}=await sb.from("profiles").select("*").eq("id",me).maybeSingle();
-      if(pe)throw pe;
-      if(me!==S.me)return;
-      S.prof=prof;S.myName=(prof&&prof.nom_complet)||"";
-      const isAdmin=!!prof&&prof.role==="admin"&&prof.statut==="actif",isAgent=!!prof&&prof.role==="agent"&&prof.statut==="actif"&&!!prof.section;
-      const mode=isAdmin?"admin":isAgent?"agent":"attente";
-      if(mode!==S.mode){S.mode=mode;S.tab=isAdmin?"bord":"membres"}
-      S.agent=prof?agentFromProf(prof):null;S.myProfil={nomComplet:S.myName,telephone:(prof&&prof.telephone)||""};
-      const rg=await sb.from("reglages").select("*").eq("id",1).maybeSingle();S.reg=rg.data||{};
-      if(isAdmin){
-        const ps=await fetchAll("profiles");
-        S.agents=new Map();S.demandes=new Map();S.anciens=new Map();
-        for(const p of ps){S.names[p.id]=p.nom_complet||p.email||"";if(p.role==="admin")continue;
-          if(p.statut==="attente")S.demandes.set(p.id,{nomComplet:p.nom_complet,section:p.section_demandee||"",telephone:p.telephone,creeLe:p.cree_le,email:p.email});
-          else if(p.statut==="actif"||p.statut==="suspendu")S.agents.set(p.id,agentFromProf(p));
-          else S.anciens.set(p.id,agentFromProf(p))}
-      }
-      if(isAdmin||isAgent){
-        const[mr,pr]=await Promise.all([fetchAll("membres"),fetchAll("paiements")]);
-        if(me!==S.me)return;
-        const owner=new Map(mr.map(r=>[r.id,r.cree_par]));
-        S.members=new Map(mr.map(r=>{const m=memFromRow(r);return[m._uid+"|"+m._id,m]}));
-        S.pays=new Map(pr.map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
-        let sr=[];try{sr=await fetchAll("seances");S.seErr=""}catch(e){S.seErr="Le suivi des présences n'est pas encore activé dans la base (lancez supabase/residence-presences.sql dans Supabase)."}
-        if(me!==S.me)return;
-        S.seances=new Map(sr.map(r=>[r.id,seFromRow(r)]));
-        if(!isAdmin)fetchNames([...new Set([...pr.map(r=>r.enregistre_par),...mr.map(r=>r.modifie_par),...sr.map(r=>r.cree_par)])]);
-      }else{S.members=new Map();S.pays=new Map();S.seances=new Map()}
+      await qLoad(me);
+      let raw=null;
+      try{if(S.offUser)throw{message:"session hors connexion",offUser:true};
+        raw=await fetchRaw(me);if(me!==S.me)return;S.offline=false;OFF.raw=raw;
+        kvSet("snap:"+me,{...raw,names:S.names,email:S.email,savedAt:new Date().toISOString()});kvSet("last",me)}
+      catch(e){if(!e.offUser&&!isNet(e))throw e;raw=OFF.raw&&OFF.raw.me===me?OFF.raw:await kvGet("snap:"+me);if(me!==S.me)return;if(!raw)throw e;S.offline=!e.offUser||!navigator.onLine;OFF.raw=raw}
+      applyRaw(withQueue(raw,OFF.q));
+      if(!S.offline&&S.mode==="agent")fetchNames([...new Set([...raw.pr.map(r=>r.enregistre_par),...raw.mr.map(r=>r.modifie_par),...raw.sr.map(r=>r.cree_par)])]);
       S.loadErr="";
-    }catch(e){S.loadErr="Les données n'ont pas pu être chargées ("+((e&&(e.message||e.code))||"erreur")+"). Vérifiez la connexion internet.";}
+    }catch(e){S.loadErr=isNet(e)?"Pas de connexion internet. Pour pouvoir travailler hors connexion, ouvrez l'application une première fois avec internet sur cet appareil.":"Les données n'ont pas pu être chargées ("+((e&&(e.message||e.code))||"erreur")+"). Vérifiez la connexion internet.";}
     finally{loading=null}
     softRender();refreshOpen();checkScan();
     if(again){again=false;loadAll()}
+    else if(!S.offline&&qPending()&&!S.offUser)syncQueue();
   })();
   return loading;
 }
+// Envoie une saisie en attente au serveur.
+async function runOp(op){
+  let res;try{res=await(op.op==="insert"?sb.from(op.table).insert({...op.vals,id:op.id}).select():sb.from(op.table).update(op.vals).eq("id",op.id).select())}catch(e){return isNet(e)?{net:true}:{err:"refusée ("+(e&&e.message||e)+")"}}
+  const{data,error}=res;
+  if(error){if(isNet(error))return{net:true};
+    if(op.op==="insert"&&error.code==="23505"&&/pkey/i.test(error.message||""))return{ok:true,row:null};
+    return{err:error.code==="42501"||/row-level|permission/i.test(error.message||"")?"refusée : votre compte n'a pas le droit de faire cette action":/jwt|expired|token/i.test(error.message||"")?"en attente : reconnectez-vous":"refusée par le serveur ("+(error.message||error.code)+")",auth:/jwt|expired|token/i.test(error.message||"")}}
+  if(!data||!data.length)return{err:"refusée : votre compte n'a pas le droit de faire cette action (ou la fiche n'existe plus)"};
+  return{ok:true,row:data[0]}}
+function syncQueue(quiet){
+  if(OFF.syncing)return OFF.syncing;
+  OFF.syncing=(async()=>{const done={};let n=0,bad=0,net=false;
+    try{for(const op of OFF.q.slice()){if(op.err)continue;const r=await runOp(op);
+        if(r.net||r.auth){net=!!r.net;if(r.auth)S.needLogin=true;break}
+        if(r.ok){done[op.qid]=r.row||{id:op.id};n++;OFF.q=OFF.q.filter(x=>x.qid!==op.qid)}else{op.err=r.err;bad++}
+        await qSave()}}
+    finally{OFF.syncing=null}
+    if(net)S.offline=true;
+    if(n&&!quiet)toast(n+" saisie"+(n>1?"s":"")+" faite"+(n>1?"s":"")+" hors connexion envoyée"+(n>1?"s":"")+" au registre.");
+    if(bad&&!quiet)toast(bad+" saisie"+(bad>1?"s":"")+" refusée"+(bad>1?"s":"")+" par le serveur : voir le bouton en haut de l'écran.");
+    if(n||bad)loadAll();else header();
+    return done})();
+  return OFF.syncing}
+// Enregistre une saisie : envoi immédiat si internet, sinon mise en attente sur l'appareil.
+async function submit(table,op,vals,id,okMsg){
+  if(!S.me)return null;
+  const o={qid:uuid(),table,op,id:id||uuid(),vals,ts:new Date().toISOString()};
+  OFF.q.push(o);await qSave();
+  if(OFF.raw){applyRaw(withQueue(OFF.raw,OFF.q));softRender();refreshOpen()}
+  if(navigator.onLine&&!S.offUser){if(OFF.syncing)await OFF.syncing;const done=await syncQueue(true);
+    const left=OFF.q.find(x=>x.qid===o.qid);
+    if(!left){if(okMsg)toast(okMsg);return{row:done[o.qid]||{id:o.id},synced:true,id:o.id}}
+    if(left.err){toast("Enregistrement "+left.err+".");OFF.q=OFF.q.filter(x=>x!==left);await qSave();if(OFF.raw){applyRaw(withQueue(OFF.raw,OFF.q));softRender();refreshOpen()}return null}}
+  if(!S.needLogin)S.offline=true;header();
+  if(okMsg)toast(okMsg+(S.needLogin||S.offUser?" Session à renouveler : ce sera envoyé après reconnexion.":" Pas de connexion : ce sera envoyé automatiquement au retour d'internet."));
+  return{row:null,synced:false,id:o.id}}
+window.addEventListener("online",()=>{S.offline=false;header();if(S.me){reload();if(qPending()&&!S.offUser)syncQueue()}});
+window.addEventListener("offline",()=>{S.offline=true;header()});
 function refreshOpen(){
   const dv=$("dView"),ae=document.activeElement;if(!dv.open)return;
   if(dv.contains(ae)&&ae.matches("input,select,textarea"))return;
@@ -388,7 +465,7 @@ async function write(fn,okMsg){
     if(okMsg)toast(okMsg);reload();return(r&&r.data)||true;
   }catch(e){
     const c=e&&e.code,msg=String((e&&e.message)||"");
-    toast(c==="42501"||/row-level security|permission denied/i.test(msg)?"Enregistrement refusé : votre compte n'a pas le droit de faire cette action.":/jwt|expired/i.test(msg)?"Votre session a expiré : reconnectez-vous.":c==="23505"?"Doublon détecté, réessayez.":c==="23514"||c==="23502"?"Une information obligatoire manque ou n'est pas valable.":"Échec de l'enregistrement, vérifiez la connexion et réessayez.");
+    toast(c==="42501"||/row-level security|permission denied/i.test(msg)?"Enregistrement refusé : votre compte n'a pas le droit de faire cette action.":/jwt|expired/i.test(msg)?"Votre session a expiré : reconnectez-vous.":c==="23505"?"Doublon détecté, réessayez.":c==="23514"||c==="23502"?"Une information obligatoire manque ou n'est pas valable.":isNet(e)?"Pas de connexion internet : cette action n'est possible qu'en ligne. (Le recensement, les versements et les présences, eux, fonctionnent hors connexion.)":"Échec de l'enregistrement, vérifiez la connexion et réessayez.");
     return false;
   }
 }
@@ -398,6 +475,7 @@ function setUser(session){
   const u=session&&session.user,uid=u?u.id:null;
   S.email=u?u.email||"":"";
   if(uid===S.me){if(!uid&&S.mode==="loading"){S.mode="login";render()}return}
+  OFF.q=[];OFF.qFor=null;OFF.raw=null;
   S.me=uid;S.names={};S.members=new Map();S.pays=new Map();S.agents=new Map();S.demandes=new Map();S.anciens=new Map();S.prof=null;S.agent=null;S.agentOpen=null;S.viewKey=null;S.editReq=false;S.loadErr="";
   document.querySelectorAll("dialog[open]").forEach(d=>d.close());
   if(S.ch){sb.removeChannel(S.ch);S.ch=null}
@@ -413,18 +491,29 @@ async function start(){
   if(!CONFIG_OK){S.mode="config";render();return}
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==="PASSWORD_RECOVERY"){S.recovery=true;render()}
+    // Hors connexion, la session peut ne pas pouvoir être renouvelée : on garde l'utilisateur de cet appareil.
+    if(!session&&S.offUser&&ev!=="SIGNED_OUT")return;
+    if(session&&(S.offUser||S.needLogin||S.relogin)){S.offUser=false;S.needLogin=false;S.relogin=false;S.authMsg="";setTimeout(()=>{render();loadAll()},0)}
     setTimeout(()=>setUser(session),0);
   });
-  const{data}=await sb.auth.getSession();setUser(data.session);
+  let data={},error=null;try{({data,error}=await sb.auth.getSession())}catch(e){error=e}
+  if(!(data&&data.session)&&(!navigator.onLine||isNet(error))){const last=await kvGet("last"),snap=last&&await kvGet("snap:"+last);
+    if(snap){S.offUser=true;S.offline=true;setUser({user:{id:last,email:snap.email||""}})}else setUser(null)}
+  else setUser(data&&data.session);
   setInterval(()=>{if(S.me&&document.visibilityState==="visible")reload()},60000);
   document.addEventListener("visibilitychange",()=>{if(S.me&&document.visibilityState==="visible")reload()});
 }
 
 /* ---------- render ---------- */
+function offChips(){const n=qPending(),f=qFailed().length;
+  return(S.offline||!navigator.onLine?`<span class="chip off" title="Les saisies sont gardées sur cet appareil">Hors connexion</span>`:"")
+    +((S.needLogin||S.offUser)&&navigator.onLine&&!S.offline?`<button type="button" class="chip bad" data-act="relogin">Session expirée · Se reconnecter</button>`:"")
+    +(n?(S.offline||!navigator.onLine||S.needLogin||S.offUser?`<span class="chip wait">${n} en attente d'envoi</span>`:`<button type="button" class="chip wait" data-act="sync">${n} en attente · Envoyer</button>`):"")
+    +(f?`<button type="button" class="chip bad" data-act="qfail">${f} refusée${f>1?"s":""}</button>`:"")}
 function header(){
   const st=S.prof&&S.prof.statut;
   const role=S.mode==="admin"?"Responsable — accès complet":S.mode==="agent"?"Agent recenseur · section "+S.agent.section:S.mode==="attente"?({attente:"En attente d'autorisation",suspendu:"Accès suspendu",refuse:"Demande refusée",retire:"Accès retiré"}[st]||"Sans accès"):"";
-  $("who").innerHTML=(role?`<span class="chip">${esc(role)}</span>`:"")+(S.me&&S.email?`<span class="chip">${esc(S.email)}</span>`:"")+(S.me?`<button type="button" class="chip b" data-act="logout">Se déconnecter</button>`:"");
+  $("who").innerHTML=(role?`<span class="chip">${esc(role)}</span>`:"")+(S.me&&S.email?`<span class="chip">${esc(S.email)}</span>`:"")+(S.me?offChips():"")+(S.me?`<button type="button" class="chip b" data-act="logout">Se déconnecter</button>`:"");
   let tabs=[];
   if(S.mode==="admin")tabs=[["bord","Tableau de bord"],["membres","Membres"],["cotis","Cotisations"],["bureaux","Bureaux"],["pres","Présences"],["admin","Administration",S.demandes.size]];
   if(S.mode==="agent")tabs=[["membres","Recensement"],["cotis","Cotisations"],["bureaux","Bureau"],["pres","Présences"],["compte","Mon compte"]];
@@ -438,7 +527,7 @@ function render(){
   if(S.loadErr)h+=`<div class="note">${esc(S.loadErr)}</div>`;
   if(S.mode==="config"){M.innerHTML=configView();return}
   if(S.recovery){M.innerHTML=recoveryView();return}
-  if(S.mode==="login"){M.innerHTML=h+loginView();return}
+  if(S.mode==="login"||S.relogin){M.innerHTML=h+loginView();return}
   if(S.mode==="loading"){M.innerHTML=h+`<div class="empty">Chargement du registre…</div>`;return}
   if(S.mode==="attente"){M.innerHTML=h+waitView();return}
   const v={bord:boardView,membres:membersView,cotis:cotisView,bureaux:bureauView,pres:presView,compte:compteView,admin:adminView}[S.tab]||membersView;
@@ -519,7 +608,7 @@ function membersView(){
   out+=`<div class="scroll"><table class="stack"><thead><tr><th>Nom</th><th>Téléphone</th><th>Quartier / Village</th>${adm?"<th>Section</th>":""}<th>Quota ${y}</th>${adm?"<th>Recensé par</th>":""}</tr></thead><tbody>`;
   out+=ms.slice(0,S.lim).map(m=>{const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y),r=Math.max(0,d-v);
     const st=!d?`<span class="tag n">Non fixé</span>`:r?`<span class="tag o">Reste ${esc(money(r))}</span>`:`<span class="tag">À jour</span>`;
-    return`<tr tabindex="0" data-open="${esc(k)}"><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span>${examOf(m)?` <span class="tag o">${esc(examOf(m))}</span>`:""}</td><td>${esc(m.telephone)}</td><td>${esc(m.quartier)}${m.resideSection===false?`<br><span class="tag o">Hors section${m.residence?" · "+esc(m.residence):""}</span>`:""}</td>${adm?`<td>${esc(m.section)}</td>`:""}<td>${st}</td>${adm?`<td>${esc(nameOf(m.creePar||m._uid))}</td>`:""}</tr>`}).join("");
+    return`<tr tabindex="0" data-open="${esc(k)}"><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span>${m.pending?` <span class="tag p">En attente d'envoi</span>`:""}${examOf(m)?` <span class="tag o">${esc(examOf(m))}</span>`:""}</td><td>${esc(m.telephone)}</td><td>${esc(m.quartier)}${m.resideSection===false?`<br><span class="tag o">Hors section${m.residence?" · "+esc(m.residence):""}</span>`:""}</td>${adm?`<td>${esc(m.section)}</td>`:""}<td>${st}</td>${adm?`<td>${esc(nameOf(m.creePar||m._uid))}</td>`:""}</tr>`}).join("");
   out+=`</tbody></table></div>`+(ms.length>S.lim?`<p><button class="btn" data-act="more">Afficher plus (${ms.length-S.lim} restants)</button></p>`:"");
   return out;
 }
@@ -590,6 +679,7 @@ function adminView(){
     <li>Ici, dans <b>Agents</b> : vérifiez la section et cliquez sur <b>Autoriser</b>.</li></ol>
     <h2>Retirer un agent</h2><p>Dans <b>Agents › Gérer</b> : <b>Suspendre</b> (temporaire) ou <b>Retirer l'agent</b>. Il ne voit plus rien dès que vous confirmez. Ses saisies restent dans le registre.</p>
     <h2>Suivi des présences</h2><p>Onglet <b>Présences</b> › <b>Nouvelle séance</b> après chaque programme : écrivez le nom du programme ou de l'activité, puis marquez chaque membre <b>Présent</b>, <b>Excusé</b> ou <b>Absent</b> (le bouton <b>Tous présents</b> fait gagner du temps). La date et l'heure sont relevées automatiquement ; si vous saisissez après l'activité, choisissez <b>Saisie après l'activité</b> et indiquez la date et l'heure où elle a eu lieu. L'onglet <b>Assiduité des membres</b> donne le taux de présence de chacun.</p>
+    <h2>Sans connexion internet</h2><p>Le recensement, les versements, les quotas et les présences peuvent être saisis hors connexion. Les saisies sont gardées sur l'appareil (« N en attente d'envoi » en haut de l'écran) et partent toutes seules au retour d'internet, avec leur date et leur heure réelles et le nom de l'agent. Un versement fait hors connexion reçoit un reçu <b>PROVISOIRE</b> ; le numéro définitif est donné à l'envoi. Chaque appareil doit avoir été ouvert et connecté une première fois avec internet. <b>Se déconnecter</b> efface les données gardées sur l'appareil : ne le faites pas tant que des saisies sont en attente. La gestion des agents, les réglages et les suppressions demandent internet.</p>
     <h2>Mot de passe oublié par un agent</h2><p>Dans <b>Agents › Gérer</b>, bouton <b>Mot de passe provisoire</b> : l'application propose un mot de passe (modifiable), vous l'enregistrez et le communiquez à l'agent. Il le remplace ensuite par le sien dans <b>Mon compte</b>. Le bouton <b>Envoyer un lien de mot de passe</b> ne marche que si l'envoi d'e-mails est configuré dans Supabase.</p>
     <h2>Ce que la base garantit</h2><ul style="padding-left:20px;margin:0"><li>Les règles de sécurité sont appliquées par la base Supabase elle-même, pas seulement par l'application.</li><li>Vous seul voyez toutes les sections et tous les agents.</li><li>Un agent ne voit et ne modifie que ses propres saisies, et ne peut ni s'autoriser lui-même ni changer de section.</li><li>L'auteur, la date, l'heure et le numéro de reçu sont fixés par le serveur : ils ne peuvent pas être falsifiés.</li><li>Un compte créé par un inconnu reste « en attente » et ne voit rien tant que vous ne l'avez pas autorisé.</li></ul></div>
     <div class="card" style="max-width:720px;margin-top:16px">${pwdForm()}</div>`;
@@ -756,9 +846,9 @@ async function saveMem(){
   const rv=(document.querySelector('input[name=reside]:checked')||{}).value;data.resideSection=rv==="oui"?true:rv==="non"?false:null;data.residence=rv==="non"?g("m_res"):"";
   if(rv==="non"&&!data.residence){toast("Précisez où réside ce membre.");$("m_res").focus();return}
   const row=memToRow(data);
-  if(m){if(await write(()=>sb.from("membres").update(row).eq("id",m._id).select(),"Fiche mise à jour."))$("dMem").close();return}
-  const r=await write(()=>sb.from("membres").insert(row).select().single());
-  if(r){$("doneName").textContent=fullName(data);$("doneNum").textContent="N° "+(r.numero||"")+" · section "+(r.section||section);$("memBody").hidden=true;$("memDone").hidden=false}
+  if(m){if(await submit("membres","update",row,m._id,"Fiche mise à jour."))$("dMem").close();return}
+  const r=await submit("membres","insert",{...row,cree_le:new Date().toISOString()},null,"");
+  if(r){const sr=r.row||{};$("doneName").textContent=fullName(data);$("doneNum").textContent=(sr.numero?"N° "+sr.numero:"N° attribué à l'envoi")+" · section "+(sr.section||section)+(r.synced?"":" · enregistré sur cet appareil, envoi automatique au retour d'internet");$("memBody").hidden=true;$("memDone").hidden=false}
 }
 
 /* ---------- présences ---------- */
@@ -795,7 +885,7 @@ function presView(){
   const agg=(key)=>{const g=new Map();list.forEach((se,i)=>{const k=se[key],o=g.get(k)||{n:0,p:0,t:0};o.n++;o.p+=st[i].p;o.t+=st[i].tot;g.set(k,o)});return[...g.entries()]};
   const sumTbl=(title,rows)=>`<div><h2>${title}</h2><table><thead><tr><th></th><th class="r">Séances</th><th class="r">Présence</th></tr></thead><tbody>${rows.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="r">${o.n}</td><td class="r">${o.t?Math.round(o.p/o.t*100):0} %</td></tr>`).join("")}</tbody></table></div>`;
   out+=`<div class="grid">${sumTbl("Par activité",agg("activite"))}${adm&&!S.psec?sumTbl("Par section",agg("section")):""}</div>`;
-  out+=`<h2>Séances</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Activité</th>${adm?"<th>Section</th>":""}<th class="r">Présents</th><th class="r">Excusés</th><th class="r">Taux</th><th>Noté par</th></tr></thead><tbody>${list.map((se,i)=>`<tr tabindex="0" data-se="${esc(se.id)}"><td>${esc(dmy(se.date))}${se.heure?`<br><span class="mute">${esc(se.heure)}</span>`:""}</td><td><b>${esc(se.activite)}</b>${se.theme?`<br><span class="mute">${esc(se.theme)}</span>`:""}</td>${adm?`<td>${esc(se.section)}</td>`:""}<td class="r">${st[i].p} / ${st[i].tot}</td><td class="r">${st[i].e}</td><td class="r">${st[i].pct} %</td><td>${esc(nameOf(se.creePar))}${dayOf(se.creeLe)!==se.date?`<br><span class="mute">saisie le ${esc(dmy(dayOf(se.creeLe)))}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  out+=`<h2>Séances</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Activité</th>${adm?"<th>Section</th>":""}<th class="r">Présents</th><th class="r">Excusés</th><th class="r">Taux</th><th>Noté par</th></tr></thead><tbody>${list.map((se,i)=>`<tr tabindex="0" data-se="${esc(se.id)}"><td>${esc(dmy(se.date))}${se.heure?`<br><span class="mute">${esc(se.heure)}</span>`:""}</td><td><b>${esc(se.activite)}</b>${se.pending?` <span class="tag p">En attente d'envoi</span>`:""}${se.theme?`<br><span class="mute">${esc(se.theme)}</span>`:""}</td>${adm?`<td>${esc(se.section)}</td>`:""}<td class="r">${st[i].p} / ${st[i].tot}</td><td class="r">${st[i].e}</td><td class="r">${st[i].pct} %</td><td>${esc(nameOf(se.creePar))}${dayOf(se.creeLe)!==se.date?`<br><span class="mute">saisie le ${esc(dmy(dayOf(se.creeLe)))}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`;
   return out;
 }
 function openSe(id){
@@ -839,8 +929,8 @@ async function saveSe(){
   // On garde les membres notés par d'autres (non visibles ici).
   const keep=k=>o&&o.section===sec?o[k].filter(x=>!ids.has(x)):[];
   const P=[...keep("presents")],E=[...keep("excuses")];for(const[id,v]of dr.marks)if(ids.has(id)){if(v==="P")P.push(id);else if(v==="E")E.push(id)}
-  const row={...(ap?{date:dd,heure:hh}:{}),activite:act,theme:$("se_theme").value.trim(),presents:P,excuses:E};if(S.mode==="admin")row.section=sec;else if(!o)row.section=sec;
-  const r=await write(()=>dr.id?sb.from("seances").update(row).eq("id",dr.id).select():sb.from("seances").insert(row).select(),dr.id?"Séance mise à jour.":"Séance enregistrée : "+P.length+" présent"+(P.length>1?"s":"")+".");
+  const row={...(ap?{date:dd,heure:hh}:dr.id?{}:{date:today(),heure:hhmm()}),activite:act,theme:$("se_theme").value.trim(),presents:P,excuses:E};if(S.mode==="admin")row.section=sec;else if(!o)row.section=sec;
+  const r=await submit("seances",dr.id?"update":"insert",row,dr.id,dr.id?"Séance mise à jour.":"Séance enregistrée : "+P.length+" présent"+(P.length>1?"s":"")+".");
   if(r){S.seDraft=null;$("dSe").close()}
 }
 function delSe(){const dr=S.seDraft;if(!dr||!dr.id)return;const o=dr.orig;
@@ -917,9 +1007,10 @@ async function savePay(){
   const type=(document.querySelector('input[name=ptype]:checked')||{}).value||QA,prec=$("p_prec").value.trim();
   if(type===AUTRE&&!prec){toast("Précisez pour quoi est ce versement.");return}
   const qv=Math.round(+$("p_quota").value||0),qy=String(NOW_Y);
-  if(type===QA&&qv>0&&!quotaOf(m,qy)){if(!await write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[qy]:qv}})))return;m.quotas={...(m.quotas||{}),[qy]:qv}}
-  const r=await write(()=>sb.from("paiements").insert({membre_id:m._id,annee:NOW_Y,type,precision:type===AUTRE?prec:"",montant,mode:$("p_mode").value,note:$("p_note").value.trim()}).select().single(),"Versement enregistré.");
-  if(r&&r.id){$("dPay").close();if($("dView").open)$("dView").close();S.viewKey=null;S.agentOpen=null;showReceipt(payFromRow(r,m._uid))}
+  if(type===QA&&qv>0&&!quotaOf(m,qy)){if(!await submit("membres","update",{quotas:{...(m.quotas||{}),[qy]:qv}},m._id,""))return;m.quotas={...(m.quotas||{}),[qy]:qv}}
+  const r=await submit("paiements","insert",{membre_id:m._id,annee:NOW_Y,type,precision:type===AUTRE?prec:"",montant,mode:$("p_mode").value,note:$("p_note").value.trim(),date:today(),heure:hhmm()},null,"Versement enregistré.");
+  if(r){$("dPay").close();if($("dView").open)$("dView").close();S.viewKey=null;S.agentOpen=null;
+    const p=r.row&&r.row.recu?payFromRow(r.row,m._uid):[...S.pays.values()].find(x=>x._id===r.id);if(p)showReceipt(p)}
 }
 
 /* ---------- receipt ---------- */
@@ -1026,7 +1117,7 @@ document.addEventListener("click",async ev=>{
   if(d.edit){$("dView").close();S.viewKey=null;openMemForm(S.members.get(d.edit));return}
   if(d.rec){const p=S.pays.get(d.rec);if(p)showReceipt(p);return}
   if(d.setq){const m=S.members.get(d.setq),y=S.year;if(!m)return;
-    askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),"Le montant que ce membre doit verser en "+y+". Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{quotas:{...(m.quotas||{}),[y]:v}}),"Quota enregistré."));return}
+    askNum("Quota annuel "+y,"Montant à verser par "+fullName(m)+" pour "+y+" (FCFA)",quotaOf(m,y),"Le montant que ce membre doit verser en "+y+". Mettez 0 pour l'effacer.",v=>submit("membres","update",{quotas:{...(m.quotas||{}),[y]:v}},m._id,"Quota enregistré."));return}
   if(d.badge){const i=d.badge.lastIndexOf("|",d.badge.lastIndexOf("|")-1),bk=d.badge.slice(0,i),m=S.members.get(d.badge.slice(i+1));if(m)printBadges([[bk,m]]);return}
   if(d.badges){printBadges(bList(d.badges).map(m=>[d.badges,m]));return}
   if(d.bphoto){const i=d.bphoto.lastIndexOf("|",d.bphoto.lastIndexOf("|")-1),m=S.members.get(d.bphoto.slice(i+1));if(m)photoBadges([[d.bphoto.slice(0,i),m]]);return}
@@ -1034,7 +1125,7 @@ document.addEventListener("click",async ev=>{
   if(d.setsq){const sec=d.setsq,y=S.year;
     askNum("Quota "+y+" — section "+sec,"Montant que la section "+sec+" doit réunir pour "+y+" (FCFA)",secQuota(sec,y),"Le quota de la localité de Foundiougne est la somme des quotas des 8 sections. Mettez 0 pour l'effacer.",v=>{const q={...((S.reg.quotas)||{})},ss={...(q.sections||{})},yy={...(ss[y]||{})};if(v>0)yy[sec]=v;else delete yy[sec];ss[y]=yy;q.sections=ss;return write(()=>sb.from("reglages").update({quotas:q}).eq("id",1).select(),"Quota de la section "+sec+" enregistré.")});return}
   if(d.setmj){const m=S.members.get(d.setmj),y=S.year;if(!m)return;
-    askNum("Engagement MJ "+y,"Montant promis par "+fullName(m)+" pour "+y+" (FCFA)",mjOf(m,y),"Facultatif : sert seulement à suivre ce qui reste à verser. Mettez 0 pour l'effacer.",v=>write(upd("membres",m._id,{mj:{...(m.mj||{}),[y]:v}}),"Engagement noté."));return}
+    askNum("Engagement MJ "+y,"Montant promis par "+fullName(m)+" pour "+y+" (FCFA)",mjOf(m,y),"Facultatif : sert seulement à suivre ce qui reste à verser. Mettez 0 pour l'effacer.",v=>submit("membres","update",{mj:{...(m.mj||{}),[y]:v}},m._id,"Engagement noté."));return}
   if(d.del){const m=S.members.get(d.del);if(!m)return;const n=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).length;
     ask(`Supprimer définitivement la fiche de ${fullName(m)}${n?` et ses ${n} versement(s)`:""} ? Cette action ne peut pas être annulée.`,async()=>{if(await write(()=>sb.from("membres").delete().eq("id",m._id).select(),"Fiche supprimée.")){S.viewKey=null;$("dView").close()}});return}
   if(d.approve){const id=d.approve,dm=S.demandes.get(id)||{},sel=document.querySelector(`[data-secfor="${CSS.escape(id)}"]`),sec=sel?sel.value:dm.section;
@@ -1045,7 +1136,13 @@ document.addEventListener("click",async ev=>{
     if(a.actif)ask(`Suspendre l'accès de ${nameOf(id)} ? Ses saisies restent visibles pour vous.`,()=>write(upd("profiles",id,{statut:"suspendu"}),"Accès suspendu."));
     else write(upd("profiles",id,{statut:"actif"}),"Accès réactivé.");return}
   const a=d.act;
-  if(a==="logout"){await sb.auth.signOut();setUser(null);return}
+  if(a==="logout"){const n=qPending()+qFailed().length,go=async()=>{const me=S.me;OFF.q=[];OFF.qFor=null;OFF.raw=null;S.offUser=false;S.needLogin=false;await kvDel("q:"+me);await kvDel("snap:"+me);await kvDel("last");
+      let r=null;try{r=navigator.onLine?await sb.auth.signOut():null}catch(_){}if(!r||r.error)try{await sb.auth.signOut({scope:"local"})}catch(_){}setUser(null)};
+    if(n)ask(`${n} saisie${n>1?"s":""} de cet appareil n'${n>1?"ont":"a"} pas encore été envoyée${n>1?"s":""} au registre. En vous déconnectant maintenant, elle${n>1?"s":""} ser${n>1?"ont":"a"} perdue${n>1?"s":""}. Se déconnecter quand même ?`,go);else go();return}
+  if(a==="sync"){syncQueue();return}
+  if(a==="relogin"){S.relogin=true;S.auth="in";S.authMsg="Reconnectez-vous avec le même compte : les saisies gardées sur cet appareil seront ensuite envoyées.";render();return}
+  if(a==="qfail"){const f=qFailed();if(!f.length)return;const lab={membres:"fiche de membre",paiements:"versement",seances:"séance"};
+    ask(`Saisie${f.length>1?"s":""} refusée${f.length>1?"s":""} par le serveur :\n`+f.map(o=>`• ${lab[o.table]||o.table} du ${when(o.ts)} : ${o.err}`).join("\n")+`\n\nLes retirer de cet appareil ?`,async()=>{OFF.q=OFF.q.filter(o=>!o.err);await qSave();loadAll()});return}
   if(a==="editReq"){S.editReq=true;render();return}
   if(a==="noEditReq"){S.editReq=false;render();return}
   if(a==="newMem"||a==="again")openMemForm(null);
@@ -1114,6 +1211,8 @@ $("rCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writ
 
 render();
 start().catch(e=>{S.loadErr="Démarrage impossible : "+((e&&e.message)||e);S.mode="login";render()});
+// Fonctionnement hors connexion : garde les fichiers de l'application sur l'appareil.
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
 </body>
