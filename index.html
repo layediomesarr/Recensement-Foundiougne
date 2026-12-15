@@ -148,6 +148,8 @@ button.chip.wait,button.chip.bad{border:0;cursor:pointer;font:inherit;font-size:
     <div class="w"><span class="lab">Sexe</span><div class="seg"><label><input type="radio" name="sexe" value="Masculin" required><span>Homme</span></label><label><input type="radio" name="sexe" value="Féminin"><span>Femme</span></label></div></div>
     <div><label for="m_tel">Téléphone</label><input id="m_tel" type="tel" inputmode="tel" placeholder="77 000 00 00"></div>
     <div><label for="m_quartier">Quartier / Village</label><input id="m_quartier"></div>
+    <div><label for="m_age">Âge</label><input id="m_age" type="number" inputmode="numeric" min="0" max="120" step="1" placeholder="En années"><p class="mute" id="ageHint" style="margin:6px 0 0" hidden>Calculé d'après la date de naissance.</p></div>
+    <div><label for="m_cni">N° de CNI (s'il en a)</label><input id="m_cni" inputmode="numeric" autocomplete="off" maxlength="25" placeholder="Facultatif"></div>
     <div class="w"><span class="lab" id="resLab">Réside dans la section ?</span><div class="seg"><label><input type="radio" name="reside" value="oui" required><span>Oui, il/elle y réside</span></label><label><input type="radio" name="reside" value="non"><span>Non, il/elle réside ailleurs</span></label></div></div>
     <div class="w" id="resRow" hidden><label for="m_res">Où réside-t-il / elle actuellement ?</label><input id="m_res" placeholder="Ville, village ou pays — ex. : Dakar, Kaolack, Italie"></div>
     <div><label for="m_fonction">Fonction au sein de la section</label><select id="m_fonction" required></select></div>
@@ -321,8 +323,14 @@ const sb=CONFIG_OK?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSes
 S.db=sb;
 S.dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}};
 const dnull=v=>v?v:null;
-function memFromRow(r){return{pending:!!r._pending,_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
-function memToRow(d){return{prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,classe:d.classe||"",etablissement:d.etablissement||"",naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null,reside_section:d.resideSection,residence:d.residence||""}}
+// Âge : calculé d'après la date de naissance, sinon d'après l'année de naissance déduite de l'âge déclaré.
+const ageFromDate=s=>{if(!s)return null;const[y,mo,d]=String(s).slice(0,10).split("-").map(Number),n=new Date();if(!y)return null;let a=n.getFullYear()-y;if(n.getMonth()+1<mo||(n.getMonth()+1===mo&&n.getDate()<d))a--;return a>=0&&a<=130?a:null};
+const ageOf=m=>m.naissance?ageFromDate(m.naissance):m.anneeNaissance?Number(CY)-m.anneeNaissance:null;
+const ageTxt=m=>{const a=ageOf(m);return a==null?"":a+" an"+(a>1?"s":"")+(!m.naissance&&m.anneeNaissance?" (environ)":"")};
+const cniClean=v=>String(v||"").replace(/[\s.\-\/]/g,"").toUpperCase();
+function syncAge(){const a=ageFromDate($("m_naissance").value),inp=$("m_age");if(a!=null){inp.value=a;inp.readOnly=true;$("ageHint").hidden=false}else{inp.readOnly=false;$("ageHint").hidden=true}}
+function memFromRow(r){return{anneeNaissance:r.annee_naissance||null,cni:r.cni||"",pending:!!r._pending,_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion||"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function memToRow(d){return{annee_naissance:d.anneeNaissance||null,cni:d.cni||null,prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,classe:d.classe||"",etablissement:d.etablissement||"",naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:dnull(d.adhesion),commune:d.commune,observations:d.observations,numero:d.numero||null,reside_section:d.resideSection,residence:d.residence||""}}
 function seFromRow(r){return{pending:!!r._pending,id:r.id,section:r.section,activite:r.activite,date:String(r.date||"").slice(0,10),heure:r.heure||"",theme:r.theme||"",presents:r.presents||[],excuses:r.excuses||[],creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
 function payFromRow(r,owner){return{pending:!!r._pending,_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
 function agentFromProf(p){return{section:p.section||"",actif:p.statut==="actif",statut:p.statut,nomComplet:p.nom_complet||"",telephone:p.telephone||"",depuis:p.approuve_le,note:p.note||"",email:p.email||""}}
@@ -599,7 +607,7 @@ function membersView(){
   if(S.fsec)ms=ms.filter(m=>m.section===S.fsec);
   if(S.fscol==="hors")ms=ms.filter(m=>m.resideSection===false);
   if(S.fscol==="sco")ms=ms.filter(m=>scolaire(m.profession));if(S.fscol==="ex")ms=ms.filter(m=>examOf(m));
-  if(q)ms=ms.filter(m=>[m.nom,m.prenom,m.numero,m.telephone,m.quartier].join(" ").toLowerCase().includes(q));
+  if(q)ms=ms.filter(m=>[m.nom,m.prenom,m.numero,m.telephone,m.quartier,m.cni].join(" ").toLowerCase().includes(q));
   ms=[...ms].sort((a,b)=>adm?(a.nom||"").localeCompare(b.nom||"","fr")||(a.prenom||"").localeCompare(b.prenom||"","fr"):(b.creeLe||"").localeCompare(a.creeLe||""));
   let out=`<div class="hero"><button class="btn p big" data-act="newMem">+ Recenser un membre</button><span class="mute">${adm?`${all.length} membres au total`:`Vous avez recensé <b>${all.length}</b> membre${all.length>1?"s":""} dans la section ${esc(S.agent.section)}.`}</span></div>`;
   out+=`<div class="bar"><input id="q" type="search" placeholder="Rechercher un nom, un téléphone…" value="${esc(S.q)}" aria-label="Rechercher">
@@ -829,7 +837,8 @@ function openMemForm(m){
   set("m_prenom",m&&m.prenom);set("m_nom",m&&m.nom);set("m_tel",m&&m.telephone);set("m_quartier",m&&m.quartier);
   document.querySelectorAll('input[name=sexe]').forEach(r=>r.checked=!!m&&r.value===m.sexe);
   set("m_section",m?m.section:(adm?(S.fsec||""):S.agent.section));
-  set("m_naissance",m&&m.naissance);set("m_lieu",m&&m.lieuNaissance);set("m_adhesion",m&&m.adhesion);set("m_prof",m&&m.profession);set("m_commune",m&&m.commune);set("m_numero",m&&m.numero);set("m_obs",m&&m.observations);set("m_etab",m&&m.etablissement);toggleClasse();
+  set("m_cni",m&&m.cni);set("m_naissance",m&&m.naissance);$("m_age").value=m&&ageOf(m)!=null?ageOf(m):"";set("m_lieu",m&&m.lieuNaissance);set("m_adhesion",m&&m.adhesion);set("m_prof",m&&m.profession);set("m_commune",m&&m.commune);set("m_numero",m&&m.numero);set("m_obs",m&&m.observations);set("m_etab",m&&m.etablissement);toggleClasse();
+  syncAge();
   document.querySelectorAll('input[name=reside]').forEach(r=>r.checked=!!m&&((r.value==="oui"&&m.resideSection===true)||(r.value==="non"&&m.resideSection===false)));
   set("m_res",m&&m.residence);toggleRes();
   $("moreBox").open=!!m;
@@ -845,6 +854,11 @@ async function saveMem(){
   const data={prenom:g("m_prenom"),nom:g("m_nom").toUpperCase(),sexe,telephone:g("m_tel"),quartier:g("m_quartier"),section,naissance:g("m_naissance"),lieuNaissance:g("m_lieu"),fonction:g("m_fonction"),adhesion:g("m_adhesion"),profession:g("m_prof"),instruction:g("m_instr"),classe:scolaire(g("m_prof"))?g("m_classe"):"",etablissement:scolaire(g("m_prof"))?g("m_etab"):"",commune:g("m_commune"),numero:g("m_numero")||(m&&m.numero)||"",observations:g("m_obs")};
   const rv=(document.querySelector('input[name=reside]:checked')||{}).value;data.resideSection=rv==="oui"?true:rv==="non"?false:null;data.residence=rv==="non"?g("m_res"):"";
   if(rv==="non"&&!data.residence){toast("Précisez où réside ce membre.");$("m_res").focus();return}
+  const ageV=g("m_age");data.anneeNaissance=null;
+  if(!data.naissance&&ageV!==""){const a=Number(ageV);if(!Number.isInteger(a)||a<0||a>120){toast("Âge invalide : un nombre d'années entre 0 et 120.");$("m_age").focus();return}data.anneeNaissance=Number(CY)-a}
+  data.cni=cniClean(g("m_cni"));
+  if(data.cni&&!/^[0-9A-Z]{5,20}$/.test(data.cni)){toast("N° de CNI invalide : chiffres (et lettres) seulement, de 5 à 20 caractères.");$("m_cni").focus();return}
+  if(data.cni){const dup=[...S.members.values()].find(x=>x.cni===data.cni&&(!m||x._id!==m._id));if(dup){toast("Ce N° de CNI est déjà enregistré pour "+fullName(dup)+(dup.numero?" ("+dup.numero+")":"")+".");$("m_cni").focus();return}}
   const row=memToRow(data);
   if(m){if(await submit("membres","update",row,m._id,"Fiche mise à jour."))$("dMem").close();return}
   const r=await submit("membres","insert",{...row,cree_le:new Date().toISOString()},null,"");
@@ -956,7 +970,7 @@ function openView(key){
   const ps=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));
   $("vTitle").textContent=fullName(m);
   S.agentOpen=null;
-  const f=[["N° de membre",m.numero],["Section",m.section],["Sexe",m.sexe],["Téléphone",m.telephone],["Quartier / Village",m.quartier],["Résidence",resideTxt(m)],["Présences "+CY,presTxt(m)],["Fonction au sein de la section",m.fonction],["Bureau de la localité",m.posteLocalite],["Bureau du conseil",m.posteConseil],["Date de naissance",dmy(m.naissance)],["Lieu de naissance",m.lieuNaissance],["Date d'adhésion",dmy(m.adhesion)],["Profession",m.profession],["Classe / niveau d'études",m.classe&&scolaire(m.profession)?m.classe+(examOf(m)?" — classe d'examen : "+examOf(m):""):""],["École / établissement",m.etablissement],["Niveau d'instruction",m.instruction],["Commune / Ville",m.commune],["Observations",m.observations]].filter(x=>x[1]);
+  const f=[["N° de membre",m.numero],["Section",m.section],["Sexe",m.sexe],["Âge",ageTxt(m)],["N° de CNI",m.cni],["Téléphone",m.telephone],["Quartier / Village",m.quartier],["Résidence",resideTxt(m)],["Présences "+CY,presTxt(m)],["Fonction au sein de la section",m.fonction],["Bureau de la localité",m.posteLocalite],["Bureau du conseil",m.posteConseil],["Date de naissance",dmy(m.naissance)],["Lieu de naissance",m.lieuNaissance],["Date d'adhésion",dmy(m.adhesion)],["Profession",m.profession],["Classe / niveau d'études",m.classe&&scolaire(m.profession)?m.classe+(examOf(m)?" — classe d'examen : "+examOf(m):""):""],["École / établissement",m.etablissement],["Niveau d'instruction",m.instruction],["Commune / Ville",m.commune],["Observations",m.observations]].filter(x=>x[1]);
   $("vBody").innerHTML=`<div class="bar" style="margin:0"><h2 style="margin:0;flex:1">Cotisations</h2>${yearSel("vyear")}</div>
   <div class="cot">
    <div><b>Quota annuel ${esc(y)}</b><span class="v"><b>${esc(money(qv))}</b> / ${esc(money(qd))}</span>
@@ -1069,13 +1083,13 @@ async function csv(kind,all){
   const ix=index(),y=S.year;let rows;
   if(kind==="se"||kind==="as"||kind==="rs"){const r=presRows(kind,all);if(!r)return;rows=r}
   else if(kind==="b"){const r=bureauRows(all);if(!r)return;rows=r}
-  else if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Téléphone","Quartier / Village","Réside dans la section","Lieu de résidence","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Classe / niveau d'études","Classe d'examen","Établissement","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
-    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,m.telephone,m.quartier,m.resideSection===true?"Oui":m.resideSection===false?"Non":"",m.residence,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,scolaire(m.profession)?m.classe:"",examOf(m),m.etablissement,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameX(m.creePar||m._uid),when(m.creeLe),m.observations])}}
-  else if(kind==="ex"||kind==="sco"){rows=[["Examen","Classe","N°","Prénom","Nom","Sexe","Date de naissance","Téléphone","Section","Quartier / Village","Établissement","Recensé par"]];
+  else if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Âge","N° de CNI","Téléphone","Quartier / Village","Réside dans la section","Lieu de résidence","Section","Date de naissance","Lieu de naissance","Fonction","Date d'adhésion","Profession","Classe / niveau d'études","Classe d'examen","Établissement","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
+    for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,ageOf(m)??"",m.cni,m.telephone,m.quartier,m.resideSection===true?"Oui":m.resideSection===false?"Non":"",m.residence,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,dmy(m.adhesion),m.profession,scolaire(m.profession)?m.classe:"",examOf(m),m.etablissement,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameX(m.creePar||m._uid),when(m.creeLe),m.observations])}}
+  else if(kind==="ex"||kind==="sco"){rows=[["Examen","Classe","N°","Prénom","Nom","Sexe","Âge","Date de naissance","Téléphone","Section","Quartier / Village","Établissement","Recensé par"]];
     const ord=Object.keys(NIV_CLASSE);
     const list=visibleMembers().filter(m=>kind==="ex"?examOf(m):scolaire(m.profession)).sort((a,b)=>examOf(a).localeCompare(examOf(b),"fr")||(ord.indexOf(a.classe)-ord.indexOf(b.classe))||(a.section||"").localeCompare(b.section||"","fr")||(a.nom||"").localeCompare(b.nom||"","fr"));
     if(!list.length){toast(kind==="ex"?"Aucun membre en classe d'examen pour l'instant.":"Aucun élève ni étudiant recensé pour l'instant.");return}
-    for(const m of list)rows.push([examOf(m),m.classe,m.numero,m.prenom,m.nom,m.sexe,dmy(m.naissance),m.telephone,m.section,m.quartier,m.etablissement,nameX(m.creePar||m._uid)])}
+    for(const m of list)rows.push([examOf(m),m.classe,m.numero,m.prenom,m.nom,m.sexe,ageOf(m)??"",dmy(m.naissance),m.telephone,m.section,m.quartier,m.etablissement,nameX(m.creePar||m._uid)])}
   else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le"]];
     for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameX(p.enregistrePar||p._uid),when(p.creeLe)])}}
   const txt="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
@@ -1161,7 +1175,8 @@ document.addEventListener("input",ev=>{const t=ev.target;
   if(t.id==="q"){S.q=t.value;S.lim=200;const pos=t.selectionStart;render();const q=$("q");q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}
   if(t.id==="pickQ")drawPick();
   if(t.id==="seQ")filterSe();
-  if(t.id==="m_prof")toggleClasse()});
+  if(t.id==="m_prof")toggleClasse();
+  if(t.id==="m_naissance")syncAge()});
 document.addEventListener("change",ev=>{const t=ev.target;
   if(t.id==="fsec"){S.fsec=t.value;render()}if(t.id==="bsec"){S.bsec=t.value;render()}if(t.id==="fstat"){S.fstat=t.value;render()}
   if(t.id==="fyear"){S.year=t.value;render()}
