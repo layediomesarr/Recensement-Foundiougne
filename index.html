@@ -48,6 +48,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .who{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;margin:12px 0}
 .chip{background:rgba(0,0,0,.22);padding:4px 12px;border-radius:99px;white-space:nowrap}
 .tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:0 0 auto}
+.subtabs{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}.subtabs .btn{flex:0 0 auto;white-space:nowrap;min-height:40px;padding:6px 14px;font-size:15px}
 .tabs button{background:none;border:0;color:#fff;opacity:.8;padding:12px 16px;min-height:48px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:700;white-space:nowrap;font-size:16px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 .tabs .n{background:#1a0f0c;color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:6px}
@@ -127,8 +129,9 @@ tr[data-se]{cursor:pointer}
 button.chip.wait,button.chip.bad{border:0;cursor:pointer;font:inherit;font-size:14px;min-height:32px}
 .tag.p{background:#fff3c4;color:#5a3300}.chip.b:hover{background:rgba(0,0,0,.38)}
 .scroll{overflow-x:auto}
+.agt{min-width:560px}.agt th,.agt td{padding:8px 10px}.agt td:first-child,.agt th:first-child{position:sticky;left:0;background:var(--bg)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
-@media(max-width:600px){.badge{width:58px;height:58px}.badge img{width:48px;height:48px}.grid,.facts{grid-template-columns:1fr}.big{width:100%}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media(max-width:600px){.who{gap:6px;font-size:13px;margin:8px 0}.who .chip{padding:3px 10px}.chip.b,button.chip.wait,button.chip.bad{min-height:30px;font-size:13px}.tabs button{padding:10px 12px;min-height:44px;font-size:15px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:12px}.kpi b{white-space:normal;font-size:19px}.kpi span{font-size:13px}.badge{width:58px;height:58px}.badge img{width:48px;height:48px}.grid,.facts{grid-template-columns:1fr}.big{width:100%}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -335,12 +338,14 @@ function ageCount(list){const c={n:list.length,r:0,m1:0,m2:0,m3:0,nr:0};for(cons
 const pctOf=(c,n)=>n?Math.round(c/n*100):0;
 function ageBySection(ms,secs){const per=new Map(secs.map(s=>[s,[]]));for(const m of ms){const s=m.section||"Sans section";if(!per.has(s))per.set(s,[]);per.get(s).push(m)}
   return[...per.entries()].map(([s,l])=>[s,ageCount(l)])}
-function ageTable(ms,secs,totLabel){const rows=ageBySection(ms,secs),tot=ageCount(ms),cats=AGE_CATS.filter(([k])=>k!=="nr"||tot.nr);
-  const cell=(c,k)=>`<td class="r">${c[k]}<br><span class="mute">${c.n?pctOf(c[k],c.n)+" %":"—"}</span></td>`;
-  return`<div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th>${cats.map(([,l,a])=>`<th class="r">${esc(l)}${a?`<br><span class="mute">${esc(a)}</span>`:""}</th>`).join("")}</tr></thead><tbody>`
-   +rows.map(([s,c])=>`<tr><td><b>${esc(s)}</b></td><td class="r"><b>${c.n}</b></td>${cats.map(([k])=>cell(c,k)).join("")}</tr>`).join("")
-   +(totLabel?`<tr class="tot"><td><b>${esc(totLabel)}</b></td><td class="r"><b>${tot.n}</b></td>${cats.map(([k])=>cell(tot,k)).join("")}</tr>`:"")
-   +`</tbody></table></div><p class="mute" style="margin-top:6px">Pourcentages calculés sur le nombre de membres de chaque ligne. L'âge vient de la date de naissance ou, à défaut, de l'âge saisi au recensement.</p>`}
+function ageTable(ms,secs,totLabel,share){const rows=ageBySection(ms,secs),tot=ageCount(ms),cats=AGE_CATS.filter(([k])=>k!=="nr"||tot.nr);
+  const sh=c=>share?`<td class="r">${pctOf(c.n,tot.n)} %</td>`:"";
+  const cell=(c,k)=>`<td class="r" style="white-space:nowrap">${c[k]} <span class="mute" style="font-size:13px">${c.n?pctOf(c[k],c.n)+" %":""}</span></td>`;
+  const lab=([k,l,a])=>k==="nr"?"Non renseigné":`${esc(l)}<br><span class="mute" style="font-weight:400;font-size:13px">${esc(a.replace(" ans et plus","+ ans").replace(" à ","–"))}</span>`;
+  return`<div class="scroll"><table class="agt"><thead><tr><th>Section</th><th class="r">Membres</th>${share?`<th class="r">Part</th>`:""}${cats.map(c=>`<th class="r">${lab(c)}</th>`).join("")}</tr></thead><tbody>`
+   +rows.map(([s,c])=>`<tr><td><b>${esc(s)}</b></td><td class="r"><b>${c.n}</b></td>${sh(c)}${cats.map(([k])=>cell(c,k)).join("")}</tr>`).join("")
+   +(totLabel?`<tr class="tot"><td><b>${esc(totLabel)}</b></td><td class="r"><b>${tot.n}</b></td>${share?`<td class="r"><b>100 %</b></td>`:""}${cats.map(([k])=>cell(tot,k)).join("")}</tr>`:"")
+   +`</tbody></table></div><p class="mute" style="margin-top:6px;font-size:14px">Pourcentages par ligne. L'âge vient de la date de naissance ou, à défaut, de l'âge saisi au recensement.</p>`}
 function ageRows(){const ms=visibleMembers(),rows=ageBySection(ms,S.mode==="admin"?SEC_NAMES:[S.agent.section]),tot=ageCount(ms);
   if(!ms.length){toast("Aucun membre recensé.");return null}
   const head=["Section","Membres"];for(const[,l,a]of AGE_CATS)head.push(l+(a?" ("+a+")":""),"% "+l);
@@ -597,31 +602,34 @@ function waitView(){
 }
 
 function boardView(){
-  const ms=visibleMembers(),ix=index(),y=S.year;
+  const ms=visibleMembers(),ix=index(),y=S.year,sub=S.bsub||"membres";
   let h=0,f=0,qd=0,qv=0,mp=0,mv=0,av=0;const per=Object.fromEntries(SEC_NAMES.map(s=>[s,{n:0,qd:0,qv:0,mv:0,av:0}]));
   for(const m of ms){const k=m._uid+"|"+m._id,s=per[m.section]||(per[m.section||"Sans section"]={n:0,qd:0,qv:0,mv:0,av:0});
     if(m.sexe==="Masculin")h++;if(m.sexe==="Féminin")f++;s.n++;
     const a=quotaOf(m,y),b=sumY(ix,k,"qa",y),c=sumY(ix,k,"mj",y),d=sumY(ix,k,"au",y);qd+=a;qv+=b;mp+=mjOf(m,y);mv+=c;av+=d;s.qd+=a;s.qv+=b;s.mv+=c;s.av+=d}
-  const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
-  let out=`<div class="bar"><span class="mute" style="flex:1">Année de cotisation (elle passe à l'année suivante le lendemain du Gamou)</span>${yearSel()}</div>
-  <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${ms.filter(m=>scolaire(m.profession)).length}</b><span>élèves et étudiants</span></div><div class="kpi"><b>${ms.filter(m=>examOf(m)).length}</b><span>en classe d'examen</span></div><div class="kpi"><b>${ms.filter(m=>m.resideSection===false).length}</b><span>résident hors de leur section</span></div></div>
-  <h2 style="margin:6px 0 10px">Nombre de membres par section</h2>
-  <div class="kpis sec">${Object.entries(per).map(([k,s])=>`<div class="kpi"><b>${nf.format(s.n)}</b><span>${esc(k)} · ${ms.length?Math.round(s.n/ms.length*100):0} % du total</span></div>`).join("")}<div class="kpi t"><b>${nf.format(ms.length)}</b><span>Total localité</span></div></div>
-  <div class="kpis sec">${(()=>{const c=ageCount(ms);return AGE_CATS.filter(([k])=>k!=="nr").map(([k,l,a])=>`<div class="kpi"><b>${c[k]} · ${pctOf(c[k],c.n)} %</b><span>${esc(l)} (${esc(a)})</span></div>`).join("")})()}</div>
-  <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
-  const adm=S.mode==="admin",lq=locQuota(y),lp=lq?Math.min(100,Math.round(qv/lq*100)):0;
-  out+=`<div class="loc"><div><span class="mute">Quota de la localité de Foundiougne — ${esc(y)}</span><b>${lq?esc(money(lq)):"Non fixé"}</b><span class="mute">${lq?"Somme des quotas des 8 sections":"Fixez le quota de chaque section ci-dessous : leur somme donne celui de la localité."}</span></div>${lq?`<div><span class="mute">Versé</span><b>${esc(money(qv))}</b><div class="prog" title="${lp} %"><i style="width:${lp}%"></i></div><span class="mute">${lp} % · reste ${esc(money(Math.max(0,lq-qv)))}</span></div>`:""}</div>`;
-  out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th><th class="r">Quota de la section</th><th class="r">Quotas des membres</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
-  let tn=0,tq=0,td=0,tv=0,tm=0,ta=0;
-  for(const[k,s]of Object.entries(per)){const sq=secQuota(k,y),base=sq||s.qd,q=base?Math.min(100,Math.round(s.qv/base*100)):0;tn+=s.n;tq+=sq;td+=s.qd;tv+=s.qv;tm+=s.mv;ta+=s.av;
-    const fix=adm&&SEC_NAMES.includes(k)?` <button class="btn" data-setsq="${esc(k)}">${sq?"Modifier":"Fixer"}</button>`:"";
-    out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${s.n}</td><td class="r">${sq?esc(money(sq)):'<span class="mute">Non fixé</span>'}${fix}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %${sq?" du quota de la section":" des quotas des membres"}"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
-  const tp=tq?Math.min(100,Math.round(tv/tq*100)):0;
-  out+=`<tr class="tot"><td><b>Localité de Foundiougne</b></td><td class="r"><b>${tn}</b></td><td class="r"><b>${tq?esc(money(tq)):"—"}</b></td><td class="r"><b>${esc(money(td))}</b></td><td class="r"><b>${esc(money(tv))}</b></td><td><div class="prog" title="${tp} %"><i style="width:${tp}%"></i></div></td><td class="r"><b>${esc(money(tm))}</b></td><td class="r"><b>${esc(money(ta))}</b></td></tr>`;
-  out+=`</tbody></table></div>`;
-  out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">Membres par section et par tranche d'âge</h2><button class="btn" data-act="csvAge">Exporter (CSV)</button></div>`+ageTable(ms,SEC_NAMES,"Localité de Foundiougne");
-  const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid,mine:(m.creePar||m._uid)===S.me})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid,mine:(p.enregistrePar||p._uid)===S.me}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,10);
-  out+=`<h2>Dernières saisies</h2>`+(act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.mine?a.txt.replace(/^a /,"avez "):a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`);
+  const adm=S.mode==="admin",lq=locQuota(y),base=lq||qd,pct=base?Math.min(100,Math.round(qv/base*100)):0;
+  const subs=[["membres","Effectifs et âges"],["cotis","Quotas et versements"],["saisies","Dernières saisies"]];
+  let out=`<div class="kpis sec"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${pct} %</b><span>quota ${esc(y)} versé (${esc(money(qv))})</span></div></div>
+  <div class="subtabs" style="margin:14px 0 20px" role="tablist">${subs.map(([k,l])=>`<button class="btn" role="tab" data-bsub="${k}" aria-selected="${sub===k}" style="${sub===k?"background:var(--r);border-color:var(--r);color:#fff":""}">${esc(l)}</button>`).join("")}</div>`;
+  if(sub==="membres"){
+    out+=`<div class="bar"><h2 style="margin:0;flex:1">Membres par section</h2><button class="btn" data-act="csvAge">Exporter (CSV)</button></div>`+ageTable(ms,SEC_NAMES,"Localité de Foundiougne",true);
+    out+=`<p class="mute" style="margin-top:14px">Élèves et étudiants : <b>${ms.filter(m=>scolaire(m.profession)).length}</b> · en classe d'examen : <b>${ms.filter(m=>examOf(m)).length}</b> · résidant hors de leur section : <b>${ms.filter(m=>m.resideSection===false).length}</b></p>`;
+    return out}
+  if(sub==="cotis"){
+    out+=`<div class="bar"><span class="mute" style="flex:1">Année de cotisation (elle passe à l'année suivante le lendemain du Gamou)</span>${yearSel()}</div>
+    <div class="kpis sec"><div class="kpi"><b>${esc(money(qv))}</b><span>quota versé${qd?` sur ${esc(money(qd))}`:""}</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
+    const lp=lq?Math.min(100,Math.round(qv/lq*100)):0;
+    out+=`<div class="loc"><div><span class="mute">Quota de la localité de Foundiougne — ${esc(y)}</span><b>${lq?esc(money(lq)):"Non fixé"}</b><span class="mute">${lq?"Somme des quotas des 8 sections":"Fixez le quota de chaque section ci-dessous : leur somme donne celui de la localité."}</span></div>${lq?`<div><span class="mute">Versé</span><b>${esc(money(qv))}</b><div class="prog" title="${lp} %"><i style="width:${lp}%"></i></div><span class="mute">${lp} % · reste ${esc(money(Math.max(0,lq-qv)))}</span></div>`:""}</div>`;
+    out+=`<h2>Par section — ${esc(y)}</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Quota de la section</th><th class="r">Quotas des membres</th><th class="r">Quota versé</th><th>Progression</th><th class="r">Engagement MJ</th><th class="r">Autres</th></tr></thead><tbody>`;
+    let tq=0,td=0,tv=0,tm=0,ta=0;
+    for(const[k,s]of Object.entries(per)){const sq=secQuota(k,y),b=sq||s.qd,q=b?Math.min(100,Math.round(s.qv/b*100)):0;tq+=sq;td+=s.qd;tv+=s.qv;tm+=s.mv;ta+=s.av;
+      const fix=adm&&SEC_NAMES.includes(k)?` <button class="btn" data-setsq="${esc(k)}">${sq?"Modifier":"Fixer"}</button>`:"";
+      out+=`<tr><td><b>${esc(k)}</b></td><td class="r">${sq?esc(money(sq)):'<span class="mute">Non fixé</span>'}${fix}</td><td class="r">${esc(money(s.qd))}</td><td class="r">${esc(money(s.qv))}</td><td><div class="prog" title="${q} %${sq?" du quota de la section":" des quotas des membres"}"><i style="width:${q}%"></i></div></td><td class="r">${esc(money(s.mv))}</td><td class="r">${esc(money(s.av))}</td></tr>`}
+    const tp=tq?Math.min(100,Math.round(tv/tq*100)):0;
+    out+=`<tr class="tot"><td><b>Localité de Foundiougne</b></td><td class="r"><b>${tq?esc(money(tq)):"—"}</b></td><td class="r"><b>${esc(money(td))}</b></td><td class="r"><b>${esc(money(tv))}</b></td><td><div class="prog" title="${tp} %"><i style="width:${tp}%"></i></div></td><td class="r"><b>${esc(money(tm))}</b></td><td class="r"><b>${esc(money(ta))}</b></td></tr></tbody></table></div>`;
+    return out}
+  const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid,mine:(m.creePar||m._uid)===S.me})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid,mine:(p.enregistrePar||p._uid)===S.me}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,20);
+  out+=act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.mine?a.txt.replace(/^a /,"avez "):a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`;
   return out;
 }
 function membersView(){
@@ -687,7 +695,7 @@ function adminView(){
   const sub=S.asub||"agents",ms=[...S.members.values()],ps=[...S.pays.values()],ag=[...S.agents.values()];
   const subs=[["agents","Agents",S.demandes.size],["param","Paramètres"],["donnees","Données et exports"],["acces","Accès et sécurité"]];
   let out=`<div class="kpis"><div class="kpi"><b>${ag.filter(a=>a.actif).length}</b><span>agents actifs${ag.some(a=>!a.actif)?` · ${ag.filter(a=>!a.actif).length} suspendu(s)`:""}</span></div><div class="kpi"><b>${S.demandes.size}</b><span>demande(s) d'accès en attente</span></div><div class="kpi"><b>${ms.length}</b><span>membres dans le registre</span></div><div class="kpi"><b>${ps.length}</b><span>reçus émis</span></div></div>
-  <div class="seg" style="margin:18px 0 22px" role="tablist">${subs.map(([k,l,n])=>`<button class="btn" role="tab" data-asub="${k}" aria-selected="${sub===k}" style="${sub===k?"background:var(--r);border-color:var(--r);color:#fff":""}">${esc(l)}${n?` (${n})`:""}</button>`).join("")}</div>`;
+  <div class="subtabs" style="margin:18px 0 22px" role="tablist">${subs.map(([k,l,n])=>`<button class="btn" role="tab" data-asub="${k}" aria-selected="${sub===k}" style="${sub===k?"background:var(--r);border-color:var(--r);color:#fff":""}">${esc(l)}${n?` (${n})`:""}</button>`).join("")}</div>`;
   if(sub==="agents")return out+agentsView();
   if(sub==="param")return out+regView();
   if(sub==="donnees")return out+`<div class="card" style="max-width:720px"><h2 style="margin-top:0">Exporter le registre</h2><p class="mute">Fichiers CSV qui s'ouvrent dans Excel : tous les membres de toutes les sections, ou tous les versements de toutes les années.</p>
@@ -1149,6 +1157,7 @@ document.addEventListener("click",async ev=>{
     ask(`Envoyer à ${a.email} un lien pour choisir un nouveau mot de passe ?`,async()=>{const{error}=await sb.auth.resetPasswordForEmail(a.email,{redirectTo:location.origin});toast(error?"Envoi impossible : "+error.message:"Lien envoyé à "+a.email+".")});return}
   if(d.tab){S.tab=d.tab;S.lim=200;render();return}
   if(d.asub){S.asub=d.asub;render();return}
+  if(d.bsub){S.bsub=d.bsub;render();return}
   if(d.delp){const p=S.pays.get(d.delp);if(!p)return;const m=S.members.get(p._uid+"|"+p.membre)||{};
     ask(`Annuler le versement de ${money(p.montant)} (${ptype(p)}) de ${fullName(m)}, reçu ${p.recu} ? Il sera supprimé du registre.`,()=>write(()=>sb.from("paiements").delete().eq("id",p._id).select(),"Versement annulé."));return}
   if(d.open){openView(d.open);return}
