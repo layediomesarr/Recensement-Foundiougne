@@ -64,6 +64,7 @@ main{padding:22px max(4vw,16px) 60px;max-width:1240px;margin:0 auto}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tabs button:focus-visible,tr[tabindex]:focus-visible,.seg input:focus-visible+span,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:12px}
 .kpi{background:var(--panel);border-radius:14px;padding:16px}
+.kpis.sec{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}.kpis.sec .kpi{padding:12px 14px}.kpis.sec .kpi.t{background:var(--r);color:#fff}.kpis.sec .kpi.t span{color:#fff}
 .kpi b{display:block;font-size:clamp(21px,2.5vw,28px);line-height:1.15;white-space:nowrap}
 .kpi span{color:var(--mute);font-size:14px}
 h2{font-size:20px;margin:28px 0 10px}
@@ -604,7 +605,9 @@ function boardView(){
   const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
   let out=`<div class="bar"><span class="mute" style="flex:1">Année de cotisation (elle passe à l'année suivante le lendemain du Gamou)</span>${yearSel()}</div>
   <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${ms.filter(m=>scolaire(m.profession)).length}</b><span>élèves et étudiants</span></div><div class="kpi"><b>${ms.filter(m=>examOf(m)).length}</b><span>en classe d'examen</span></div><div class="kpi"><b>${ms.filter(m=>m.resideSection===false).length}</b><span>résident hors de leur section</span></div></div>
-  <div class="kpis">${(()=>{const c=ageCount(ms);return AGE_CATS.filter(([k])=>k!=="nr").map(([k,l,a])=>`<div class="kpi"><b>${c[k]} · ${pctOf(c[k],c.n)} %</b><span>${esc(l)} (${esc(a)})</span></div>`).join("")})()}</div>
+  <h2 style="margin:6px 0 10px">Nombre de membres par section</h2>
+  <div class="kpis sec">${Object.entries(per).map(([k,s])=>`<div class="kpi"><b>${nf.format(s.n)}</b><span>${esc(k)} · ${ms.length?Math.round(s.n/ms.length*100):0} % du total</span></div>`).join("")}<div class="kpi t"><b>${nf.format(ms.length)}</b><span>Total localité</span></div></div>
+  <div class="kpis sec">${(()=>{const c=ageCount(ms);return AGE_CATS.filter(([k])=>k!=="nr").map(([k,l,a])=>`<div class="kpi"><b>${c[k]} · ${pctOf(c[k],c.n)} %</b><span>${esc(l)} (${esc(a)})</span></div>`).join("")})()}</div>
   <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
   const adm=S.mode==="admin",lq=locQuota(y),lp=lq?Math.min(100,Math.round(qv/lq*100)):0;
   out+=`<div class="loc"><div><span class="mute">Quota de la localité de Foundiougne — ${esc(y)}</span><b>${lq?esc(money(lq)):"Non fixé"}</b><span class="mute">${lq?"Somme des quotas des 8 sections":"Fixez le quota de chaque section ci-dessous : leur somme donne celui de la localité."}</span></div>${lq?`<div><span class="mute">Versé</span><b>${esc(money(qv))}</b><div class="prog" title="${lp} %"><i style="width:${lp}%"></i></div><span class="mute">${lp} % · reste ${esc(money(Math.max(0,lq-qv)))}</span></div>`:""}</div>`;
