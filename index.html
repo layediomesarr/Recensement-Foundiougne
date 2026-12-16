@@ -327,6 +327,24 @@ const dnull=v=>v?v:null;
 const ageFromDate=s=>{if(!s)return null;const[y,mo,d]=String(s).slice(0,10).split("-").map(Number),n=new Date();if(!y)return null;let a=n.getFullYear()-y;if(n.getMonth()+1<mo||(n.getMonth()+1===mo&&n.getDate()<d))a--;return a>=0&&a<=130?a:null};
 const ageOf=m=>m.naissance?ageFromDate(m.naissance):m.anneeNaissance?Number(CY)-m.anneeNaissance:null;
 const ageTxt=m=>{const a=ageOf(m);return a==null?"":a+" an"+(a>1?"s":"")+(!m.naissance&&m.anneeNaissance?" (environ)":"")};
+// Tranches d'âge du DMWM.
+const AGE_CATS=[["r","Rawda","0 à 5 ans"],["m1","Moustawâ 1","6 à 9 ans"],["m2","Moustawâ 2","10 à 17 ans"],["m3","Moustawâ 3","18 ans et plus"],["nr","Âge non renseigné",""]];
+const ageCat=m=>{const a=ageOf(m);return a==null?"nr":a<=5?"r":a<=9?"m1":a<=17?"m2":"m3"};
+function ageCount(list){const c={n:list.length,r:0,m1:0,m2:0,m3:0,nr:0};for(const m of list)c[ageCat(m)]++;return c}
+const pctOf=(c,n)=>n?Math.round(c/n*100):0;
+function ageBySection(ms,secs){const per=new Map(secs.map(s=>[s,[]]));for(const m of ms){const s=m.section||"Sans section";if(!per.has(s))per.set(s,[]);per.get(s).push(m)}
+  return[...per.entries()].map(([s,l])=>[s,ageCount(l)])}
+function ageTable(ms,secs,totLabel){const rows=ageBySection(ms,secs),tot=ageCount(ms),cats=AGE_CATS.filter(([k])=>k!=="nr"||tot.nr);
+  const cell=(c,k)=>`<td class="r">${c[k]}<br><span class="mute">${c.n?pctOf(c[k],c.n)+" %":"—"}</span></td>`;
+  return`<div class="scroll"><table class="stack"><thead><tr><th>Section</th><th class="r">Membres</th>${cats.map(([,l,a])=>`<th class="r">${esc(l)}${a?`<br><span class="mute">${esc(a)}</span>`:""}</th>`).join("")}</tr></thead><tbody>`
+   +rows.map(([s,c])=>`<tr><td><b>${esc(s)}</b></td><td class="r"><b>${c.n}</b></td>${cats.map(([k])=>cell(c,k)).join("")}</tr>`).join("")
+   +(totLabel?`<tr class="tot"><td><b>${esc(totLabel)}</b></td><td class="r"><b>${tot.n}</b></td>${cats.map(([k])=>cell(tot,k)).join("")}</tr>`:"")
+   +`</tbody></table></div><p class="mute" style="margin-top:6px">Pourcentages calculés sur le nombre de membres de chaque ligne. L'âge vient de la date de naissance ou, à défaut, de l'âge saisi au recensement.</p>`}
+function ageRows(){const ms=visibleMembers(),rows=ageBySection(ms,S.mode==="admin"?SEC_NAMES:[S.agent.section]),tot=ageCount(ms);
+  if(!ms.length){toast("Aucun membre recensé.");return null}
+  const head=["Section","Membres"];for(const[,l,a]of AGE_CATS)head.push(l+(a?" ("+a+")":""),"% "+l);
+  const line=(s,c)=>{const r=[s,c.n];for(const[k]of AGE_CATS)r.push(c[k],pctOf(c[k],c.n));return r};
+  return[head,...rows.map(([s,c])=>line(s,c)),line(S.mode==="admin"?"Localité de Foundiougne (total)":"Total",tot)]}
 const cniClean=v=>String(v||"").replace(/[\s.\-\/]/g,"").toUpperCase();
 function syncAge(){const a=ageFromDate($("m_naissance").value),inp=$("m_age");if(a!=null){inp.value=a;inp.readOnly=true;$("ageHint").hidden=false}else{inp.readOnly=false;$("ageHint").hidden=true}}
 function memFromRow(r){return{anneeNaissance:r.annee_naissance||null,cni:r.cni||"",pending:!!r._pending,_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion?String(r.adhesion).slice(0,4):"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
@@ -586,6 +604,7 @@ function boardView(){
   const pct=qd?Math.min(100,Math.round(qv/qd*100)):0;
   let out=`<div class="bar"><span class="mute" style="flex:1">Année de cotisation (elle passe à l'année suivante le lendemain du Gamou)</span>${yearSel()}</div>
   <div class="kpis"><div class="kpi"><b>${nf.format(ms.length)}</b><span>membres recensés</span></div><div class="kpi"><b>${h} / ${f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${ms.filter(m=>scolaire(m.profession)).length}</b><span>élèves et étudiants</span></div><div class="kpi"><b>${ms.filter(m=>examOf(m)).length}</b><span>en classe d'examen</span></div><div class="kpi"><b>${ms.filter(m=>m.resideSection===false).length}</b><span>résident hors de leur section</span></div></div>
+  <div class="kpis">${(()=>{const c=ageCount(ms);return AGE_CATS.filter(([k])=>k!=="nr").map(([k,l,a])=>`<div class="kpi"><b>${c[k]} · ${pctOf(c[k],c.n)} %</b><span>${esc(l)} (${esc(a)})</span></div>`).join("")})()}</div>
   <div class="kpis"><div class="kpi"><b>${esc(money(qv))}</b><span>quota annuel versé ${esc(y)} (${pct} % de ${esc(money(qd))})</span></div><div class="kpi"><b>${esc(money(Math.max(0,qd-qv)))}</b><span>quota annuel restant</span></div><div class="kpi"><b>${esc(money(mv))}</b><span>engagement MJ versé${mp?` (promis ${esc(money(mp))})`:""}</span></div><div class="kpi"><b>${esc(money(av))}</b><span>autres versements</span></div></div>`;
   const adm=S.mode==="admin",lq=locQuota(y),lp=lq?Math.min(100,Math.round(qv/lq*100)):0;
   out+=`<div class="loc"><div><span class="mute">Quota de la localité de Foundiougne — ${esc(y)}</span><b>${lq?esc(money(lq)):"Non fixé"}</b><span class="mute">${lq?"Somme des quotas des 8 sections":"Fixez le quota de chaque section ci-dessous : leur somme donne celui de la localité."}</span></div>${lq?`<div><span class="mute">Versé</span><b>${esc(money(qv))}</b><div class="prog" title="${lp} %"><i style="width:${lp}%"></i></div><span class="mute">${lp} % · reste ${esc(money(Math.max(0,lq-qv)))}</span></div>`:""}</div>`;
@@ -597,6 +616,7 @@ function boardView(){
   const tp=tq?Math.min(100,Math.round(tv/tq*100)):0;
   out+=`<tr class="tot"><td><b>Localité de Foundiougne</b></td><td class="r"><b>${tn}</b></td><td class="r"><b>${tq?esc(money(tq)):"—"}</b></td><td class="r"><b>${esc(money(td))}</b></td><td class="r"><b>${esc(money(tv))}</b></td><td><div class="prog" title="${tp} %"><i style="width:${tp}%"></i></div></td><td class="r"><b>${esc(money(tm))}</b></td><td class="r"><b>${esc(money(ta))}</b></td></tr>`;
   out+=`</tbody></table></div>`;
+  out+=`<div class="bar" style="margin-top:30px"><h2 style="margin:0;flex:1">Membres par section et par tranche d'âge</h2><button class="btn" data-act="csvAge">Exporter (CSV)</button></div>`+ageTable(ms,SEC_NAMES,"Localité de Foundiougne");
   const act=[...ms.map(m=>({t:m.creeLe,txt:`a recensé ${fullName(m)} (${m.section||""})`,u:m.creePar||m._uid,mine:(m.creePar||m._uid)===S.me})),...[...S.pays.values()].map(p=>({t:p.creeLe,txt:`a encaissé ${money(p.montant)} — ${ptype(p)} — reçu ${p.recu}`,u:p.enregistrePar||p._uid,mine:(p.enregistrePar||p._uid)===S.me}))].filter(x=>x.t).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,10);
   out+=`<h2>Dernières saisies</h2>`+(act.length?`<table><tbody>${act.map(a=>`<tr><td><b>${esc(nameOf(a.u))}</b> ${esc(a.mine?a.txt.replace(/^a /,"avez "):a.txt)}</td><td class="r mute">${esc(when(a.t))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aucune saisie pour l'instant.</div>`);
   return out;
@@ -674,7 +694,7 @@ function adminView(){
     <h2>Présences ${esc(S.pyear||CY)}</h2><p class="mute">Toutes les sections, classées par section. (L'année se choisit dans l'onglet Présences.)</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvRsAll">Résumé par section</button><button class="btn" data-act="csvSeAll">Toutes les séances</button><button class="btn" data-act="csvAsAll">Assiduité des membres</button></div>
     <h2>Bureaux</h2><p class="mute">Les bureaux des 8 sections, de la localité et du conseil : poste, nom, téléphone.</p>
-    <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvBAll">Exporter les bureaux</button></div>
+    <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvBAll">Exporter les bureaux</button><button class="btn" data-act="csvAge">Membres par section et tranche d'âge</button></div>
     <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
     <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
     <li>Modifier ou supprimer la fiche de n'importe quel membre (ouvrir la fiche).</li>
@@ -794,6 +814,7 @@ function secQuotaNote(){if(S.mode!=="agent"||!S.agent||!S.agent.section)return""
 function compteView(){
   const a=S.agent||{},st=agentStats(S.me),nom=S.myName;
   return secQuotaNote()+`<div class="kpis"><div class="kpi"><b>${st.n}</b><span>membres recensés (${st.nd} aujourd'hui)</span></div><div class="kpi"><b>${st.h} / ${st.f}</b><span>hommes / femmes</span></div><div class="kpi"><b>${esc(money(st.totD))}</b><span>encaissé aujourd'hui</span></div><div class="kpi"><b>${esc(money(st.totY))}</b><span>encaissé pour ${NOW_Y}</span></div></div>
+  <div class="bar"><h2 style="margin:0;flex:1">Mes membres par tranche d'âge</h2><button class="btn" data-act="csvAge">Exporter (CSV)</button></div>${ageTable([...S.members.values()],[a.section],"")}
   <div class="grid" style="align-items:start"><div class="card" style="max-width:none"><h2 style="margin-top:0">Mes informations</h2>
    <p><span class="mute">Section</span><br><b>${esc(a.section)}</b></p><p><span class="mute">E-mail de connexion</span><br><b>${esc(S.email)}</b></p><p><span class="mute">Agent autorisé depuis</span><br><b>${esc(when(a.depuis)||"—")}</b></p>
    <form id="fProf" class="f"><label for="pr_nom">Mon prénom et nom</label><input id="pr_nom" value="${esc(nom)}" required><div style="height:12px"></div><label for="pr_tel">Mon téléphone</label><input id="pr_tel" type="tel" value="${esc(a.telephone||"")}">
@@ -1083,6 +1104,7 @@ async function csv(kind,all){
   const q=v=>{const s=String(v??"");return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const ix=index(),y=S.year;let rows;
   if(kind==="se"||kind==="as"||kind==="rs"){const r=presRows(kind,all);if(!r)return;rows=r}
+  else if(kind==="age"){const r=ageRows();if(!r)return;rows=r}
   else if(kind==="b"){const r=bureauRows(all);if(!r)return;rows=r}
   else if(kind==="m"){rows=[["N°","Prénom","Nom","Sexe","Âge","N° de CNI","Téléphone","Quartier / Village","Réside dans la section","Lieu de résidence","Section","Date de naissance","Lieu de naissance","Fonction","Année d'adhésion","Profession","Classe / niveau d'études","Classe d'examen","Établissement","Instruction","Commune","Quota "+y,"Quota versé "+y,"Reste quota "+y,"Engagement MJ promis "+y,"MJ versé "+y,"Autres "+y,"Recensé par","Recensé le","Observations"]];
     for(const m of visibleMembers()){const k=m._uid+"|"+m._id,d=quotaOf(m,y),v=sumY(ix,k,"qa",y);rows.push([m.numero,m.prenom,m.nom,m.sexe,ageOf(m)??"",m.cni,m.telephone,m.quartier,m.resideSection===true?"Oui":m.resideSection===false?"Non":"",m.residence,m.section,dmy(m.naissance),m.lieuNaissance,m.fonction,m.adhesion,m.profession,scolaire(m.profession)?m.classe:"",examOf(m),m.etablissement,m.instruction,m.commune,d,v,Math.max(0,d-v),mjOf(m,y),sumY(ix,k,"mj",y),sumY(ix,k,"au",y),nameX(m.creePar||m._uid),when(m.creeLe),m.observations])}}
@@ -1094,7 +1116,7 @@ async function csv(kind,all){
   else{rows=[["Reçu","Date","N° membre","Membre","Section","Type","Précision","Année","Montant","Mode","Encaissé par","Enregistré le"]];
     for(const p of S.pays.values()){const m=S.members.get(p._uid+"|"+p.membre)||{};rows.push([p.recu,dmy(p.date),m.numero,fullName(m),p.section||m.section,ptype(p),p.precision,pyear(p),p.montant,p.mode,nameX(p.enregistrePar||p._uid),when(p.creeLe)])}}
   const txt="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
-  S.dl.save({filename:({m:"membres",p:"versements",ex:"classes-examen",sco:"eleves-etudiants",se:"seances-presences",as:"assiduite-membres",rs:"presences-par-section",b:"bureaux"}[kind])+(["se","as","rs"].includes(kind)?"-"+(S.pyear||CY):"")+"-dmwm-"+today()+".csv",data:txt});
+  S.dl.save({filename:({m:"membres",p:"versements",ex:"classes-examen",sco:"eleves-etudiants",se:"seances-presences",as:"assiduite-membres",rs:"presences-par-section",b:"bureaux",age:"membres-par-tranche-d-age"}[kind])+(["se","as","rs"].includes(kind)?"-"+(S.pyear||CY):"")+"-dmwm-"+today()+".csv",data:txt});
 }
 
 /* ---------- confirm ---------- */
@@ -1167,7 +1189,7 @@ document.addEventListener("click",async ev=>{
   if(a==="seAll"||a==="seNone")markAll(a==="seAll"?"P":"A");
   if(a==="seDel")delSe();
   if(a==="csvSe")csv(S.psub==="as"?"as":"se");
-  if(a==="csvRs")csv("rs");if(a==="csvB")csv("b");
+  if(a==="csvRs")csv("rs");if(a==="csvB")csv("b");if(a==="csvAge")csv("age");
   if(a==="csvRsAll")csv("rs",true);if(a==="csvSeAll")csv("se",true);if(a==="csvAsAll")csv("as",true);if(a==="csvBAll")csv("b",true);
   if(a==="csvM")csv("m");if(a==="csvP")csv("p");if(a==="csvEx")csv("ex");if(a==="csvSco")csv("sco");
 });
