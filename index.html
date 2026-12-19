@@ -353,10 +353,16 @@ function ageRows(){const ms=visibleMembers(),rows=ageBySection(ms,S.mode==="admi
   return[head,...rows.map(([s,c])=>line(s,c)),line(S.mode==="admin"?"Localité de Foundiougne (total)":"Total",tot)]}
 const cniClean=v=>String(v||"").replace(/[\s.\-\/]/g,"").toUpperCase();
 function syncAge(){const a=ageFromDate($("m_naissance").value),inp=$("m_age");if(a!=null){inp.value=a;inp.readOnly=true;$("ageHint").hidden=false}else{inp.readOnly=false;$("ageHint").hidden=true}}
-function memFromRow(r){return{anneeNaissance:r.annee_naissance||null,cni:r.cni||"",pending:!!r._pending,_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion?String(r.adhesion).slice(0,4):"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
+function annulesView(){const A=S.annules||{membres:[],pays:[]},ms=A.membres||[],ps=A.pays||[],all=new Map([...S.members.values(),...ms].map(m=>[m._id,m]));
+  let o=`<h2>Fiches et versements annulés</h2><p class="mute">Ils ne comptent plus dans les listes ni dans les totaux, mais restent dans le registre avec la personne qui les a annulés et la date.</p>`;
+  if(!ms.length&&!ps.length)return o+`<div class="empty">Aucune annulation.</div>`;
+  if(ms.length)o+=`<div class="scroll"><table class="stack"><thead><tr><th>Fiche annulée</th><th>Section</th><th>Recensé par</th><th>Annulée par</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td><b>${esc(fullName(m))}</b><br><span class="mute">${esc(m.numero)}</span></td><td>${esc(m.section)}</td><td>${esc(nameX(m.creePar||m._uid))}</td><td>${esc(m.annulePar?nameX(m.annulePar):"—")}<br><span class="mute">${esc(when(m.annuleLe))}</span></td><td><button class="btn" data-restm="${esc(m._id)}">Rétablir</button></td></tr>`).join("")}</tbody></table></div>`;
+  if(ps.length)o+=`<div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Versement annulé</th><th>Membre</th><th class="r">Montant</th><th>Annulé par</th></tr></thead><tbody>${ps.map(p=>{const m=all.get(p.membre)||{};return`<tr><td>${esc(dmy(p.date))}<br><span class="mute">${esc(p.recu)}</span></td><td>${esc(fullName(m)||"—")}${p.statut!=="annule"?`<br><span class="mute">fiche annulée</span>`:""}</td><td class="r">${esc(money(p.montant))}</td><td>${p.statut==="annule"?esc(p.annulePar?nameX(p.annulePar):"—")+`<br><span class="mute">${esc(when(p.annuleLe))}</span>`:"avec la fiche"}</td></tr>`}).join("")}</tbody></table></div>`;
+  return o}
+function memFromRow(r){return{statut:r.statut||"actif",annulePar:r.annule_par||"",annuleLe:r.annule_le||"",anneeNaissance:r.annee_naissance||null,cni:r.cni||"",pending:!!r._pending,_id:r.id,_uid:r.cree_par,numero:r.numero||"",prenom:r.prenom,nom:r.nom,sexe:r.sexe,telephone:r.telephone||"",quartier:r.quartier||"",section:r.section,fonction:r.fonction,profession:r.profession,instruction:r.instruction,classe:r.classe||"",etablissement:r.etablissement||"",naissance:r.naissance||"",lieuNaissance:r.lieu_naissance||"",adhesion:r.adhesion?String(r.adhesion).slice(0,4):"",commune:r.commune||"",observations:r.observations||"",resideSection:r.reside_section??null,residence:r.residence||"",quotas:r.quotas||{},mj:r.mj||{},posteLocalite:r.poste_localite||"",posteConseil:r.poste_conseil||"",creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
 function memToRow(d){return{annee_naissance:d.anneeNaissance||null,cni:d.cni||null,prenom:d.prenom,nom:d.nom,sexe:d.sexe,telephone:d.telephone,quartier:d.quartier,section:d.section,fonction:d.fonction,profession:d.profession,instruction:d.instruction,classe:d.classe||"",etablissement:d.etablissement||"",naissance:dnull(d.naissance),lieu_naissance:d.lieuNaissance,adhesion:d.adhesion?d.adhesion+"-01-01":null,commune:d.commune,observations:d.observations,numero:d.numero||null,reside_section:d.resideSection,residence:d.residence||""}}
 function seFromRow(r){return{pending:!!r._pending,id:r.id,section:r.section,activite:r.activite,date:String(r.date||"").slice(0,10),heure:r.heure||"",theme:r.theme||"",presents:r.presents||[],excuses:r.excuses||[],creePar:r.cree_par,creeLe:r.cree_le,modifiePar:r.modifie_par,modifieLe:r.modifie_le}}
-function payFromRow(r,owner){return{pending:!!r._pending,_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
+function payFromRow(r,owner){return{statut:r.statut||"actif",annulePar:r.annule_par||"",annuleLe:r.annule_le||"",pending:!!r._pending,_id:r.id,_uid:owner||r.enregistre_par,membre:r.membre_id,type:r.type,precision:r.precision||"",annee:String(r.annee||""),montant:r.montant,date:r.date,heure:r.heure||"",mode:r.mode,note:r.note||"",recu:r.recu,section:r.section,enregistrePar:r.enregistre_par,creeLe:r.cree_le}}
 function agentFromProf(p){return{section:p.section||"",actif:p.statut==="actif",statut:p.statut,nomComplet:p.nom_complet||"",telephone:p.telephone||"",depuis:p.approuve_le,note:p.note||"",email:p.email||""}}
 async function fetchAll(table){
   const out=[];
@@ -412,8 +418,11 @@ function applyRaw(raw){
       else if(p.statut==="actif"||p.statut==="suspendu")S.agents.set(p.id,agentFromProf(p));
       else S.anciens.set(p.id,agentFromProf(p))}}
   if(isAdmin||isAgent){const owner=new Map(raw.mr.map(r=>[r.id,r.cree_par]));
-    S.members=new Map(raw.mr.map(r=>{const m=memFromRow(r);return[m._uid+"|"+m._id,m]}));
-    S.pays=new Map(raw.pr.map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
+    // Fiches et versements annulés : gardés dans le registre (traçabilité) mais retirés des listes et des totaux.
+    const annM=new Set(raw.mr.filter(r=>r.statut==="annule").map(r=>r.id)),annP=r=>r.statut==="annule"||annM.has(r.membre_id);S.annIds=annM;
+    S.annules={membres:raw.mr.filter(r=>annM.has(r.id)).map(memFromRow),pays:raw.pr.filter(annP).map(r=>payFromRow(r,owner.get(r.membre_id)))};
+    S.members=new Map(raw.mr.filter(r=>!annM.has(r.id)).map(r=>{const m=memFromRow(r);return[m._uid+"|"+m._id,m]}));
+    S.pays=new Map(raw.pr.filter(r=>!annP(r)).map(r=>{const p=payFromRow(r,owner.get(r.membre_id));return[p._uid+"|"+p._id,p]}));
     S.seErr=raw.seErr||"";S.seances=new Map(raw.sr.map(r=>[r.id,seFromRow(r)]))}
   else{S.members=new Map();S.pays=new Map();S.seances=new Map()}}
 function loadAll(){
@@ -706,9 +715,10 @@ function adminView(){
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvRsAll">Résumé par section</button><button class="btn" data-act="csvSeAll">Toutes les séances</button><button class="btn" data-act="csvAsAll">Assiduité des membres</button></div>
     <h2>Bureaux</h2><p class="mute">Les bureaux des 8 sections, de la localité et du conseil : poste, nom, téléphone.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn p" data-act="csvBAll">Exporter les bureaux</button><button class="btn" data-act="csvAge">Membres par section et tranche d'âge</button></div>
+    ${annulesView()}
     <h2>Ce que vous pouvez faire</h2><ul style="padding-left:20px;margin:0">
     <li>Recenser un membre dans n'importe quelle section (onglet Membres).</li>
-    <li>Modifier ou supprimer la fiche de n'importe quel membre (ouvrir la fiche).</li>
+    <li>Modifier ou annuler la fiche de n'importe quel membre (ouvrir la fiche). Une fiche ou un versement annulé reste dans le registre, ci-dessous.</li>
     <li>Changer le quota annuel d'un membre et noter son engagement MJ (fiche du membre).</li>
     <li>Annuler un versement enregistré par erreur (onglet Cotisations, bouton « Annuler »).</li>
     <li>Composer les bureaux de la localité et du conseil (onglet Bureaux).</li></ul></div>`;
@@ -902,7 +912,7 @@ async function saveMem(){
 const memById=()=>new Map(visibleMembers().map(m=>[m._id,m]));
 // Membres attendus à une séance : ceux de la section déjà recensés ce jour-là (ou déjà notés).
 function attendus(se,ms){return ms.filter(m=>m.section===se.section&&(dayOf(m.creeLe)<=se.date||se.presents.includes(m._id)||se.excuses.includes(m._id)))}
-function seStats(se,ms,byId){const att=attendus(se,ms),hid=new Set([...se.presents,...se.excuses].filter(id=>!byId.has(id)));const tot=att.length+hid.size,p=se.presents.length,e=se.excuses.length;return{tot,p,e,a:Math.max(0,tot-p-e),pct:tot?Math.round(p/tot*100):0}}
+function seStats(se,ms,byId){const att=attendus(se,ms),hid=new Set([...se.presents,...se.excuses].filter(id=>!byId.has(id)&&!(S.annIds&&S.annIds.has(id))));const tot=att.length+hid.size,p=se.presents.length,e=se.excuses.length;return{tot,p,e,a:Math.max(0,tot-p-e),pct:tot?Math.round(p/tot*100):0}}
 function presYears(){const s=new Set([CY]);for(const se of S.seances.values())if(se.date)s.add(se.date.slice(0,4));return[...s].sort().reverse()}
 const secRank=s=>{const i=SEC_NAMES.indexOf(s);return i<0?99:i};
 // all = toutes les sections et activités de l'année (exports de l'administration)
@@ -1016,7 +1026,7 @@ function openView(key){
   ${ps.length?`<table><tbody>${ps.map(x=>`<tr><td>${esc(dmy(x.date))}<br><span class="mute">${esc(x.recu)}</span></td><td>${esc(ptype(x))} ${esc(pyear(x))}${x.precision?`<br><span class="mute">${esc(x.precision)}</span>`:""}</td><td class="r">${esc(money(x.montant))}</td><td class="r"><button class="btn" data-rec="${esc(x._uid+"|"+x._id)}">Reçu</button></td></tr>`).join("")}</tbody></table>`:`<p class="mute">Aucun versement enregistré.</p>`}
   <h2>Informations</h2><dl class="facts">${f.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
   <p class="mute">Recensé par ${esc(nameOf(m.creePar||m._uid))} le ${esc(when(m.creeLe))}${m.modifieLe?` · modifié par ${esc(nameOf(m.modifiePar))} le ${esc(when(m.modifieLe))}`:""}</p>
-  <div class="acts" style="justify-content:flex-start"><button class="btn" data-edit="${esc(key)}">Modifier la fiche</button>${adm?`<button class="btn d" data-del="${esc(key)}">Supprimer</button>`:""}</div>`;
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-edit="${esc(key)}">Modifier la fiche</button>${adm?`<button class="btn d" data-del="${esc(key)}">Annuler la fiche</button>`:""}</div>`;
   S.viewKey=key;if(!$("dView").open)$("dView").showModal();
 }
 function askNum(title,lab,val,hint,fn){$("numTitle").textContent=title;$("numLab").textContent=lab;$("numIn").value=val||"";$("numHint").textContent=hint||"";S.numFn=fn;$("dNum").showModal();$("numIn").focus()}
@@ -1159,7 +1169,7 @@ document.addEventListener("click",async ev=>{
   if(d.asub){S.asub=d.asub;render();return}
   if(d.bsub){S.bsub=d.bsub;render();return}
   if(d.delp){const p=S.pays.get(d.delp);if(!p)return;const m=S.members.get(p._uid+"|"+p.membre)||{};
-    ask(`Annuler le versement de ${money(p.montant)} (${ptype(p)}) de ${fullName(m)}, reçu ${p.recu} ? Il sera supprimé du registre.`,()=>write(()=>sb.from("paiements").delete().eq("id",p._id).select(),"Versement annulé."));return}
+    ask(`Annuler le versement de ${money(p.montant)} (${ptype(p)}) de ${fullName(m)}, reçu ${p.recu} ? Il ne comptera plus dans les totaux mais restera visible dans Administration › Données et exports, avec votre nom et la date d'annulation.`,()=>write(()=>sb.from("paiements").update({statut:"annule"}).eq("id",p._id).select(),"Versement annulé."));return}
   if(d.open){openView(d.open);return}
   if(d.pickm){$("dPick").close();if(S.pickFor==="pay")openPay(d.pickm);else openPoste(S.pickFor,d.pickm);return}
   if(d.pay){openPay(d.pay);return}
@@ -1176,7 +1186,9 @@ document.addEventListener("click",async ev=>{
   if(d.setmj){const m=S.members.get(d.setmj),y=S.year;if(!m)return;
     askNum("Engagement MJ "+y,"Montant promis par "+fullName(m)+" pour "+y+" (FCFA)",mjOf(m,y),"Facultatif : sert seulement à suivre ce qui reste à verser. Mettez 0 pour l'effacer.",v=>submit("membres","update",{mj:{...(m.mj||{}),[y]:v}},m._id,"Engagement noté."));return}
   if(d.del){const m=S.members.get(d.del);if(!m)return;const n=[...S.pays.values()].filter(x=>x._uid===m._uid&&x.membre===m._id).length;
-    ask(`Supprimer définitivement la fiche de ${fullName(m)}${n?` et ses ${n} versement(s)`:""} ? Cette action ne peut pas être annulée.`,async()=>{if(await write(()=>sb.from("membres").delete().eq("id",m._id).select(),"Fiche supprimée.")){S.viewKey=null;$("dView").close()}});return}
+    ask(`Annuler la fiche de ${fullName(m)}${n?` (et ses ${n} versement(s))`:""} ? Elle disparaîtra des listes et des totaux, mais restera dans le registre (Administration › Données et exports), avec votre nom et la date. Vous pourrez rétablir la fiche, mais pas ses versements.`,async()=>{if(await write(()=>sb.from("membres").update({statut:"annule"}).eq("id",m._id).select(),"Fiche annulée.")){S.viewKey=null;$("dView").close()}});return}
+  if(d.restm){const m=((S.annules||{}).membres||[]).find(x=>x._id===d.restm);if(!m)return;
+    ask(`Rétablir la fiche de ${fullName(m)} ? Elle reviendra dans les listes et les totaux. Ses versements annulés restent annulés : enregistrez-les de nouveau si besoin.`,()=>write(()=>sb.from("membres").update({statut:"actif"}).eq("id",m._id).select(),"Fiche rétablie."));return}
   if(d.approve){const id=d.approve,dm=S.demandes.get(id)||{},sel=document.querySelector(`[data-secfor="${CSS.escape(id)}"]`),sec=sel?sel.value:dm.section;
     if(!sec){toast("Choisissez d'abord la section de cet agent.");return}
     write(upd("profiles",id,{statut:"actif",section:sec,approuve_le:new Date().toISOString()}),"Accès autorisé pour la section "+sec+".");return}
